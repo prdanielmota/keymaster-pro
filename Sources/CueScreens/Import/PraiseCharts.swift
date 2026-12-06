@@ -15,6 +15,9 @@ import Network
 /// songs the church owns.
 @MainActor
 enum PraiseCharts {
+    /// Off in this app: it is not shown in Settings or the Import sheet, and Claude is not offered its tool.
+    /// The code stays, so turning it on again is this one line.
+    static let enabled = false
     static let consumerKeyKey = "praisecharts-consumer-key"
     static let consumerSecretKey = "praisecharts-consumer-secret"
     static let tokenKey = "praisecharts-token"

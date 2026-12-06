@@ -61,7 +61,9 @@ enum DesignTools {
         case "playback": return try SyncTools.run(input)
         case "bible": return try BibleTools.run(input)
         case "planning_center": return try await PlanningCenterTools.run(input)
-        case "praisecharts": return try await PraiseChartsTools.run(input)
+        case "praisecharts":
+            guard PraiseCharts.enabled else { return Outcome(text: "PraiseCharts is not part of this app.") }
+            return try await PraiseChartsTools.run(input)
         case "broadcast": return try BroadcastTools.run(input)
         case "import_propresenter":
             let r = try await ProPresenterLive.run(playlists: input["playlists"] as? Bool ?? true, timers: input["timers"] as? Bool ?? true,

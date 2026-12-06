@@ -869,7 +869,7 @@ struct GeneralSettings: View {
             }
             Text("Backups and missing media: Library and Backups.").font(.caption).foregroundStyle(.secondary)
             PlanningCenterSettings()
-            PraiseChartsSettings()
+            if PraiseCharts.enabled { PraiseChartsSettings() }
             Section("About") {
                 Text(Notices.text).font(Signal.sans(11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 // The license and notices travel inside the app (Apache 2.0, section 4).

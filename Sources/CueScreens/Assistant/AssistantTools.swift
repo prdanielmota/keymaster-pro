@@ -146,7 +146,7 @@ enum AssistantTools {
                       "screen": str, "layers": ["type": "array", "items": ["type": "string", "enum": Layer.allCases.map(\.rawValue)]],
                       "theme": str], "required": ["screen", "layers"]]]],
                  ["name", "screens"]),
-        ] + SongTools.definitions + DesignTools.definitions + TransitionTools.definitions + SyncTools.definitions + BibleTools.definitions + PlanningCenterTools.definitions + PraiseChartsTools.definitions + BroadcastTools.definitions + ObjectTools.definitions + ConnectorTools.definitions
+        ] + SongTools.definitions + DesignTools.definitions + TransitionTools.definitions + SyncTools.definitions + BibleTools.definitions + PlanningCenterTools.definitions + (PraiseCharts.enabled ? PraiseChartsTools.definitions : []) + BroadcastTools.definitions + ObjectTools.definitions + ConnectorTools.definitions
     }()
 
     /// What an MCP client reads at the start of every chat: everything but the setup tools,

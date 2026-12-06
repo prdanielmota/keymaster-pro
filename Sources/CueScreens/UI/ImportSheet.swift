@@ -117,7 +117,7 @@ struct ImportSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Import").font(Brand.font(18, .bold))
-            Text("ProPresenter 7 and 6 files and libraries, Keynote, plain text or SongSelect lyrics, ChordPro and OpenLyrics, or search PraiseCharts. Pictures become slides: drop a batch of images, a folder or zip of them (a Canva download), or a PDF, and they come in as one presentation in name order. Playlists exported from KeyMaster Pro come in with their songs and media. Songs already in your library are skipped.")
+            Text("ProPresenter 7 and 6 files and libraries, Keynote, plain text or SongSelect lyrics, ChordPro and OpenLyrics. Pictures become slides: drop a batch of images, a folder or zip of them (a Canva download), or a PDF, and they come in as one presentation in name order. Playlists exported from KeyMaster Pro come in with their songs and media. Songs already in your library are skipped.")
                 .font(Brand.font(12)).foregroundStyle(Brand.dim)
             HStack {
                 Button("Choose files") { pick(folders: false) }
@@ -133,7 +133,7 @@ struct ImportSheet: View {
                 .help("Reads the ProPresenter open on this Mac through its network API. Nothing in ProPresenter changes.")
             }
             .disabled(working)
-            PraiseChartsSearch()
+            if PraiseCharts.enabled { PraiseChartsSearch() }
             RoundedRectangle(cornerRadius: 10)
                 .strokeBorder(targeted ? Brand.refresh : Brand.line, style: StrokeStyle(lineWidth: 2, dash: [6]))
                 .overlay(Text(working ? "Importing" : "Or drop files and folders here").font(Brand.font(13)).foregroundStyle(Brand.dim))
