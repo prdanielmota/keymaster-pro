@@ -86,6 +86,7 @@ struct ScreenComposite: View {
                 if let k = TestPatterns.shared.active[screenID] { TestPatternView(kind: k, screenName: screen?.name ?? "") }
             }
             }
+            CompanionWindowLayer(screenID: screenID)   // the audience's hearts, poll and question, over everything
         }
     }
 

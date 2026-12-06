@@ -538,6 +538,7 @@ private final class OverlayRenderer {
         _ = store.show; _ = store.presentations
         _ = TestPatterns.shared.active
         _ = live.slideClicks
+        KeyMasterCompanion.shared.touch()
     }
 
     private func observe() {
