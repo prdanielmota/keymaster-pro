@@ -269,8 +269,8 @@ enum TransitionTools {
         var m = try AssistantTools.mediaRef(input["media"] as? String ?? "")
         guard m.kind == .image || m.kind == .video else { throw ToolError(message: "Only pictures and videos can be placed on a slide.") }
         m.id = UUID()
-        var e = PlacedMedia.element(for: m)
-        if input["full_screen"] as? Bool == true { e.box = Box(x: 0, y: 0, w: canvasSize.width, h: canvasSize.height) }
+        var e = PlacedMedia.element(for: m, size: p.size)
+        if input["full_screen"] as? Bool == true { e.box = Box(x: 0, y: 0, w: p.size.w, h: p.size.h) }
         if let b = input["box"] as? [String: Any] {
             func d(_ k: String) -> Double? { (b[k] as? Double) ?? (b[k] as? Int).map(Double.init) }
             e.box = Box(x: d("x") ?? e.box.x, y: d("y") ?? e.box.y, w: d("w") ?? e.box.w, h: d("h") ?? e.box.h)

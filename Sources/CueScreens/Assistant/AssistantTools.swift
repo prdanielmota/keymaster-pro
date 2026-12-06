@@ -46,6 +46,9 @@ enum AssistantTools {
                   "groups": groups,
                   "arrangement": ["type": "array", "items": str, "description": "Group names in the order they are sung, repeats allowed"],
                   "loop": ["type": "boolean", "description": "Loop back to the start (announcements)"],
+                  "slide_size": ["type": "object", "description": "This presentation's own slide size in points, for slides of another shape than 1920 by 1080 (a 3840 by 1080 wall, a vertical screen). Boxes on its slides are in these points. 1920 by 1080 returns it to the standard size.",
+                                 "properties": ["width": ["type": "number"], "height": ["type": "number"],
+                                                "scale_contents": ["type": "boolean", "description": "Stretch what is already on the slides with the size (default true)"]]],
                   "ccli_song_number": str, "author": str],
                  ["name", "kind", "groups"]),
             tool("update_presentation", "Change a presentation. Any field given replaces the old one. Groups are the song's sections as written, once each (get_presentation lists them); a group keeps its identity when its name or id is unchanged, so fixing words keeps every saved arrangement. A removed group leaves the arrangements; a new one is in none until an arrangement places it.",
@@ -253,6 +256,7 @@ enum AssistantTools {
                 p.groups = groups(input["groups"], keeping: [])
                 if let arr = input["arrangement"] as? [String] { setArrangement(&p, arr) }
                 p.loops = input["loop"] as? Bool ?? (p.kind == .announcement)
+                setSlideSize(&p, input["slide_size"])
                 if let n = input["ccli_song_number"] as? String { p.ccli.songNumber = n }
                 if let a = input["author"] as? String { p.ccli.author = a }
                 timeLoop(&p)
@@ -279,6 +283,7 @@ enum AssistantTools {
                 }
                 if let arr = input["arrangement"] as? [String] { setArrangement(&p, arr) }
                 if let l = input["loop"] as? Bool { p.loops = l }
+                setSlideSize(&p, input["slide_size"])
                 if let st = input["stream_theme"] as? String { p.streamThemeID = st.isEmpty ? nil : theme(st)?.id }
                 if let i = input["intro"] as? String { p.introMode = ["words", "blank"].contains(i) ? i : nil }
                 timeLoop(&p)
@@ -571,6 +576,14 @@ enum AssistantTools {
 
     /// An announcement loop steps on its own: a slide with no time of its own gets 8 seconds, as New Announcement
     /// does, so a loop made by the connector never sits on one slide.
+
+    /// `slide_size`: the presentation's own slide size, stretching what is on the slides unless told not to.
+    static func setSlideSize(_ p: inout Presentation, _ raw: Any?) {
+        guard let d = raw as? [String: Any] else { return }
+        func n(_ k: String) -> Double? { (d[k] as? Double) ?? (d[k] as? Int).map(Double.init) }
+        guard let w = n("width"), let h = n("height") else { return }
+        p.resize(to: SlideSize(w: w, h: h), scalingContents: d["scale_contents"] as? Bool ?? true)
+    }
     static func timeLoop(_ p: inout Presentation) {
         guard p.kind == .announcement, p.loops else { return }
         for gi in p.groups.indices {
@@ -1010,6 +1023,7 @@ enum AssistantTools {
         return [
             "id": p.id.uuidString, "name": p.name, "kind": p.kind.rawValue,
             "theme": Store.shared.theme(for: p).name,
+            "slide_size": ["width": p.size.w, "height": p.size.h],
             "arrangement": p.arrangements.first { $0.id == p.arrangementID }.map { a in a.groupIDs.compactMap { id in p.groups.first { $0.id == id }?.name } } ?? [],
             // The sections as written, once each: what update_presentation's groups replace.
             "groups": p.groups.map { ["id": $0.id.uuidString, "name": $0.name, "slides": $0.slides.count] as [String: Any] },
