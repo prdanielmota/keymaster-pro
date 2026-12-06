@@ -60,6 +60,8 @@ final class AudienceRoom {
     @ObservationIgnored private var seen: [String: Date] = [:]
     @ObservationIgnored private var limiter = Limiter()
     @ObservationIgnored private var beat: Timer?
+    @ObservationIgnored private var counted = Date.distantPast
+    nonisolated static let maxSeen = 20_000
     /// Phones that asked for the page's state in the last few seconds.
     private(set) var phones = 0
 
@@ -131,6 +133,8 @@ final class AudienceRoom {
         case ("GET", "/"), ("HEAD", "/"), ("GET", "/index.html"):
             return HTTPResponse(status: 200, contentType: "text/html; charset=utf-8", body: Data(AudiencePage.html.utf8))
         case ("GET", "/state"):
+            // A whole room behind one address asks a few hundred times a second; far past that is not a room.
+            guard limiter.allow("state@" + address(req), perSecond: 800, burst: 1600, now: now) else { return .error(429, "slow down") }
             let device = Self.device(req.query["d"])
             if let device { noteSeen(device, now) }
             var out: [String: Any] = ["title": s.title, "hearts": s.hearts, "questions": s.comments, "poll": NSNull()]
@@ -142,8 +146,8 @@ final class AudienceRoom {
         case ("POST", "/like"):
             guard s.hearts else { return .error(403, "off") }
             guard let device = Self.device(body(req)["d"] as? String) else { return .error(400, "no device") }
-            guard limiter.allow("like:" + device, perSecond: 4, burst: 8, now: now),
-                  limiter.allow("like@" + Self.address(req), perSecond: 80, burst: 160, now: now) else { return .error(429, "slow down") }
+            guard limiter.allow("like@" + address(req), perSecond: 80, burst: 160, now: now),
+                  limiter.allow("like:" + device, perSecond: 4, burst: 8, now: now) else { return .error(429, "slow down") }
             // A whole room tapping at once is hundreds of likes a second, and a screen holds a couple of dozen
             // hearts: past that pace a like is accepted and not drawn.
             if limiter.allow("hearts", perSecond: Self.heartsPerSecond, burst: Self.heartsPerSecond, now: now) {
@@ -155,8 +159,8 @@ final class AudienceRoom {
             guard let device = Self.device(b["d"] as? String) else { return .error(400, "no device") }
             guard s.poll, var p = poll, (b["poll"] as? NSNumber)?.intValue == p.id,
                   let option = (b["option"] as? NSNumber)?.intValue, p.options.indices.contains(option) else { return .error(404, "no such poll") }
-            guard limiter.allow("vote:" + device, perSecond: 1, burst: 5, now: now),
-                  limiter.allow("vote@" + Self.address(req), perSecond: 40, burst: 400, now: now) else { return .error(429, "slow down") }
+            guard limiter.allow("vote@" + address(req), perSecond: 40, burst: 400, now: now),
+                  limiter.allow("vote:" + device, perSecond: 1, burst: 5, now: now) else { return .error(429, "slow down") }
             p.votes[device] = option
             poll = p
             KeyMasterCompanion.shared.deliver(["type": "pollUpdate", "slideIndex": 0, "pollBlockIdx": 0, "counts": p.counts])
@@ -167,8 +171,8 @@ final class AudienceRoom {
             guard let device = Self.device(b["d"] as? String) else { return .error(400, "no device") }
             let message = Self.clean(b["message"] as? String ?? "", max: Self.maxQuestion)
             guard !message.isEmpty else { return .error(400, "empty") }
-            guard limiter.allow("ask:" + device, perSecond: 0.05, burst: 2, now: now),
-                  limiter.allow("ask@" + Self.address(req), perSecond: 1, burst: 30, now: now) else { return .error(429, "slow down") }
+            guard limiter.allow("ask@" + address(req), perSecond: 1, burst: 30, now: now),
+                  limiter.allow("ask:" + device, perSecond: 0.05, burst: 2, now: now) else { return .error(429, "slow down") }
             guard questions.filter({ !$0.shown }).count < Self.maxWaiting else { return .error(429, "full") }
             questions.append(Question(id: nextID, name: Self.clean(b["name"] as? String ?? "", max: Self.maxName), message: message, at: now))
             nextID += 1
@@ -182,11 +186,19 @@ final class AudienceRoom {
         (try? JSONSerialization.jsonObject(with: req.body)) as? [String: Any] ?? [:]
     }
 
+    /// Counts the phones on the page. The list is swept and counted once a second, not on every request,
+    /// and holds no more than `maxSeen`: past that a new phone is served and not counted.
     private func noteSeen(_ device: String, _ now: Date) {
-        seen[device] = now
-        if seen.count > 20_000 { seen = seen.filter { now.timeIntervalSince($0.value) < 15 } }
-        let n = seen.values.reduce(0) { $0 + (now.timeIntervalSince($1) < 8 ? 1 : 0) }
-        if n != phones { phones = n }
+        if seen[device] != nil || seen.count < Self.maxSeen { seen[device] = now }
+        guard abs(now.timeIntervalSince(counted)) >= 1 else { return }
+        counted = now
+        seen = seen.filter { now.timeIntervalSince($0.value) < 8 }
+        if seen.count != phones { phones = seen.count }
+    }
+
+    /// Who sent the request, with the tunnel's word taken only when the operator gave the page a public address.
+    private func address(_ req: HTTPRequest) -> String {
+        Self.address(req, behindTunnel: !settings.publicAddress.trimmingCharacters(in: .whitespaces).isEmpty)
     }
 
     /// The id a phone made up for itself and keeps: letters, digits and dashes, 8 to 64 long.
@@ -197,9 +209,10 @@ final class AudienceRoom {
     }
 
     /// Who sent the request. Behind a tunnel every request comes from this Mac, and the tunnel names the phone
-    /// in a header; that header is believed only then, since anyone else could write it.
-    nonisolated static func address(_ req: HTTPRequest) -> String {
-        if NetAccess.isLoopback(req.peer), let via = req.headers["cf-connecting-ip"], !via.isEmpty, via.count <= 64 { return via }
+    /// in a header. That header is believed only for a request from this Mac while a tunnel is in use: from
+    /// anywhere else, or with no tunnel, whoever sends the request could write it.
+    nonisolated static func address(_ req: HTTPRequest, behindTunnel: Bool) -> String {
+        if behindTunnel, NetAccess.isLoopback(req.peer), let via = req.headers["cf-connecting-ip"], !via.isEmpty, via.count <= 64 { return via }
         return req.peer
     }
 
@@ -213,10 +226,20 @@ final class AudienceRoom {
 
 /// So many a second, with a little saved up for a burst, for each name it is asked about.
 struct Limiter {
+    static let maxBuckets = 50_000
     private var buckets: [String: (tokens: Double, at: Date)] = [:]
+    private var swept = Date.distantPast
 
     mutating func allow(_ key: String, perSecond: Double, burst: Double, now: Date) -> Bool {
-        if buckets.count > 50_000 { buckets = buckets.filter { now.timeIntervalSince($0.value.at) < 60 } }
+        // A hard top on what is remembered: full, it is swept at most once a second, and a name it has no room
+        // for is refused instead of stored.
+        if buckets[key] == nil && buckets.count >= Self.maxBuckets {
+            if abs(now.timeIntervalSince(swept)) >= 1 {
+                swept = now
+                buckets = buckets.filter { now.timeIntervalSince($0.value.at) < 30 }
+            }
+            if buckets.count >= Self.maxBuckets { return false }
+        }
         var b = buckets[key] ?? (burst, now)
         b.tokens = min(burst, b.tokens + max(0, now.timeIntervalSince(b.at)) * perSecond)
         b.at = now

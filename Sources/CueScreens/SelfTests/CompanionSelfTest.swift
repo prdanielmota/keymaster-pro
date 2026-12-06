@@ -265,7 +265,16 @@ enum CompanionSelfTest {
                 var viaTunnel = HTTPRequest(method: "POST", path: "/like", query: [:], headers: ["cf-connecting-ip": "203.0.113.9"], body: Data())
                 viaTunnel.peer = "127.0.0.1"
                 var forged = viaTunnel; forged.peer = "192.168.1.77"
-                check("own page: a tunnel names the phone", AudienceRoom.address(viaTunnel) == "203.0.113.9" && AudienceRoom.address(forged) == "192.168.1.77")
+                check("own page: a tunnel names the phone", AudienceRoom.address(viaTunnel, behindTunnel: true) == "203.0.113.9"
+                      && AudienceRoom.address(forged, behindTunnel: true) == "192.168.1.77")
+                check("own page: with no tunnel the header is ignored", AudienceRoom.address(viaTunnel, behindTunnel: false) == "127.0.0.1")
+                var lim = Limiter()
+                let t1 = Date(timeIntervalSince1970: 3_000_000)
+                for i in 0..<Limiter.maxBuckets { _ = lim.allow("k\(i)", perSecond: 1, burst: 1, now: t1) }
+                check("own page: the limiter remembers no more than its top", !lim.allow("one more", perSecond: 1, burst: 1, now: t1.addingTimeInterval(2))
+                      && lim.allow("later", perSecond: 1, burst: 1, now: t1.addingTimeInterval(40)))
+                let flood = (0..<2500).map { i in ask("GET", "/state", query: ["d": "flood-phone-\(i)"], peer: "198.51.100.7", at: t0.addingTimeInterval(30)).status }
+                check("own page: one address asking too fast is refused", flood.prefix(1500).allSatisfy { $0 == 200 } && flood.contains(429))
                 let listener = AudienceServer()
                 let phone = NWEndpoint.hostPort(host: "192.168.1.50", port: 50000), here = NWEndpoint.hostPort(host: "127.0.0.1", port: 50000)
                 AudienceServer.allowLAN(false)
