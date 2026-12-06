@@ -37,10 +37,11 @@ enum Arrange {
     enum Edge { case left, hCenter, right, top, vCenter, bottom }
 
     /// Aligns the chosen objects to each other, or to the canvas when there is only one.
-    static func align(_ es: inout [SlideElement], ids: Set<UUID>, to edge: Edge) {
+    /// `canvas` is the slide's size, for a single object aligned to the slide's edges.
+    static func align(_ es: inout [SlideElement], ids: Set<UUID>, to edge: Edge, canvas: CGSize = canvasSize) {
         let chosen = es.filter { ids.contains($0.id) }
         guard !chosen.isEmpty else { return }
-        let bounds = chosen.count == 1 ? CGRect(origin: .zero, size: canvasSize) : chosen.map(\.box.rect).reduce(chosen[0].box.rect) { $0.union($1) }
+        let bounds = chosen.count == 1 ? CGRect(origin: .zero, size: canvas) : chosen.map(\.box.rect).reduce(chosen[0].box.rect) { $0.union($1) }
         for i in es.indices where ids.contains(es[i].id) && !es[i].locked {
             var b = es[i].box
             switch edge {
@@ -94,9 +95,11 @@ struct Snapper {
     var xs: [Double]
     var ys: [Double]
 
-    init(others: [Box]) {
-        var xs: [Double] = [0, canvasSize.width / 2, canvasSize.width, Box.safe.x, Box.safe.x + Box.safe.w]
-        var ys: [Double] = [0, canvasSize.height / 2, canvasSize.height, Box.safe.y, Box.safe.y + Box.safe.h]
+    /// The guides are the edges, middle and safe area of a slide of `canvas` size; the safe area is stretched to it.
+    init(others: [Box], canvas: CGSize = canvasSize) {
+        let safe = Box.safe.stretched(to: canvas)
+        var xs: [Double] = [0, canvas.width / 2, canvas.width, safe.x, safe.x + safe.w]
+        var ys: [Double] = [0, canvas.height / 2, canvas.height, safe.y, safe.y + safe.h]
         for b in others { xs += [b.x, b.x + b.w / 2, b.x + b.w]; ys += [b.y, b.y + b.h / 2, b.y + b.h] }
         self.xs = xs; self.ys = ys
     }
@@ -118,6 +121,8 @@ struct SlideCanvasEditor: View {
     var snapping = true
     /// A grid every 120 points, the middle and the 5% safe area.
     var guides = false
+    /// The presentation's slide size. The slide is laid out, drawn and snapped at this size.
+    var size: SlideSize = .standard
 
     @State private var dragStart: [UUID: Box] = [:]
     /// The box was already the only one picked when this press began, so a plain click types into it.
@@ -134,15 +139,17 @@ struct SlideCanvasEditor: View {
     @FocusState private var textFocused: Bool
 
     /// Where an object is drawn: text that follows the theme sits in the theme's box.
-    private func box(_ e: SlideElement) -> Box { (e.kind == .text && e.box == .safe) ? theme.textBox : e.box }
+    private func box(_ e: SlideElement) -> Box { (e.kind == .text && e.box == .safe) ? theme.textBox(on: size) : e.box }
 
     var body: some View {
         GeometryReader { geo in
-            let s = min(geo.size.width / canvasSize.width, geo.size.height / canvasSize.height)
-            let w = canvasSize.width * s, h = canvasSize.height * s
+            let cs = size.cg
+            let s = min(geo.size.width / cs.width, geo.size.height / cs.height)
+            let w = cs.width * s, h = cs.height * s
             ZStack(alignment: .topLeading) {
-                CanvasFit(transparent: true) {
-                    SlideCanvas(slide: slide, theme: theme, showsSlideMedia: true).environment(\.buildStart, previewStart)
+                CanvasFit(canvas: cs, transparent: true) {
+                    SlideCanvas(slide: slide, theme: theme, showsSlideMedia: true, size: size, fitted: false)
+                        .environment(\.buildStart, previewStart)
                 }
                 .frame(width: w, height: h)
                 .allowsHitTesting(false)
@@ -150,8 +157,8 @@ struct SlideCanvasEditor: View {
                 if guides {
                     Canvas { ctx, _ in
                         var g = Path()
-                        for x in stride(from: 120.0, to: canvasSize.width, by: 120) { g.move(to: CGPoint(x: x * s, y: 0)); g.addLine(to: CGPoint(x: x * s, y: h)) }
-                        for y in stride(from: 120.0, to: canvasSize.height, by: 120) { g.move(to: CGPoint(x: 0, y: y * s)); g.addLine(to: CGPoint(x: w, y: y * s)) }
+                        for x in stride(from: 120.0, to: cs.width, by: 120) { g.move(to: CGPoint(x: x * s, y: 0)); g.addLine(to: CGPoint(x: x * s, y: h)) }
+                        for y in stride(from: 120.0, to: cs.height, by: 120) { g.move(to: CGPoint(x: 0, y: y * s)); g.addLine(to: CGPoint(x: w, y: y * s)) }
                         ctx.stroke(g, with: .color(.white.opacity(0.12)), lineWidth: 0.5)
                         var mid = Path()
                         mid.move(to: CGPoint(x: w / 2, y: 0)); mid.addLine(to: CGPoint(x: w / 2, y: h))
@@ -270,7 +277,7 @@ struct SlideCanvasEditor: View {
             .onAppear { installKeys() }
             .onDisappear { if let m = keyMonitor { NSEvent.removeMonitor(m); keyMonitor = nil } }
         }
-        .aspectRatio(16 / 9, contentMode: .fit)
+        .aspectRatio(size.w / size.h, contentMode: .fit)
         .onChange(of: slide.id) { _, _ in editingText = nil }
         .onChange(of: selection) { _, sel in if let id = editingText, !sel.contains(id) { editingText = nil } }
         .background { let _ = (keys.handler = handleKey); Color.clear }
@@ -303,7 +310,7 @@ struct SlideCanvasEditor: View {
                 let bounds = starts.reduce(first) { $0.union($1) }.offsetBy(dx: dx, dy: dy)
                 guidesX = []; guidesY = []
                 if snapping && !NSEvent.modifierFlags.contains(.command) {
-                    let snap = Snapper(others: slide.elements.filter { !selection.contains($0.id) }.map(box))
+                    let snap = Snapper(others: slide.elements.filter { !selection.contains($0.id) }.map(box), canvas: size.cg)
                     let within = 7 / s
                     if let m = Snapper.nearest([bounds.minX, bounds.midX, bounds.maxX], snap.xs, within: within) { dx += m.delta; guidesX = [m.guide] }
                     if let m = Snapper.nearest([bounds.minY, bounds.midY, bounds.maxY], snap.ys, within: within) { dy += m.delta; guidesY = [m.guide] }
@@ -334,7 +341,7 @@ struct SlideCanvasEditor: View {
                                       keepShape: NSEvent.modifierFlags.contains(.shift) || slide.elements[i].kind == .media || slide.elements[i].keepsShape)
                 guidesX = []; guidesY = []
                 if snapping && !NSEvent.modifierFlags.contains(.command) {
-                    let snap = Snapper(others: slide.elements.filter { $0.id != id }.map(box))
+                    let snap = Snapper(others: slide.elements.filter { $0.id != id }.map(box), canvas: size.cg)
                     let within = 7 / s
                     if handle.movesRight, let m = Snapper.nearest([b.x + b.w], snap.xs, within: within) { b.w += m.delta; guidesX = [m.guide] }
                     if handle.movesLeft, let m = Snapper.nearest([b.x], snap.xs, within: within) { b.x += m.delta; b.w -= m.delta; guidesX = [m.guide] }

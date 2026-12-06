@@ -270,7 +270,7 @@ struct Monitors: View {
             }
             monitor(title: "Next", detail: nextDetail, isProgram: false) {
                 if let ps = live.slide == nil ? firstFocused : live.nextSlide, let p = presentationForNext {
-                    CanvasFit(transparent: true) { SlideCanvas(slide: ps.slide, theme: store.theme(for: p)) }
+                    CanvasFit(transparent: true) { SlideCanvas(slide: ps.slide, theme: store.theme(for: p), size: ps.size) }
                 } else {
                     Brand.well
                 }

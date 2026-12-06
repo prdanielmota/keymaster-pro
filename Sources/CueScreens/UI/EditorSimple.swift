@@ -421,7 +421,7 @@ struct SlideThumbRail: View {
     private func thumb(_ s: Slide, n: Int, on: Bool) -> some View {
         ZStack(alignment: .bottomLeading) {
             Color.black
-            CanvasFit { SlideCanvas(slide: s, theme: theme, showsSlideMedia: true) }
+            CanvasFit { SlideCanvas(slide: s, theme: theme, showsSlideMedia: true, size: presentation.size) }
             Text("\(n)").font(Signal.sans(9, .bold)).foregroundStyle(.white)
                 .padding(.horizontal, 4).padding(.vertical, 1)
                 .background(RoundedRectangle(cornerRadius: 3).fill(Color.black.opacity(0.6))).padding(3)
