@@ -52,7 +52,7 @@ struct ScreenComposite: View {
                 // A theme's background is what shows when there's no media: it
                 // never covers the media a slide fires.
                 LayerTransition(key: slideShown?.key, item: slideShown, transition: s_transition(slideShown), opaque: false,
-                                exitLength: { $0.outLength }) { s in
+                                exitLength: { $0.outLength }, wide: { $0.lowerThird == nil && !$0.size.isStandard }) { s in
                     if let lt = s.lowerThird {
                         LowerThirdView(design: lt, words: s.slide.plainText).environment(\.buildStart, s.start).clipped()
                     } else {
@@ -62,7 +62,7 @@ struct ScreenComposite: View {
                     }
                 }
                 LayerTransition(key: announce?.key, item: announce, transition: ownWords ?? live.announceTransitionNow, opaque: false,
-                                exitLength: { $0.outLength }) { s in
+                                exitLength: { $0.outLength }, wide: { $0.lowerThird == nil && !$0.size.isStandard }) { s in
                     SlideCanvas(slide: s.slide, theme: s.theme, drawThemeBackground: shownMedia == nil, live: true, size: s.size)
                         .environment(\.buildStart, s.start)
                 }

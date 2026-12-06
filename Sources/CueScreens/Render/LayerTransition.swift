@@ -15,6 +15,9 @@ struct LayerTransition<Item: Equatable, Content: View>: View {
     var opaque: Bool
     /// Seconds a leaving picture keeps playing its own way out (text build out), drawn whole meanwhile.
     var exitLength: (Item) -> Double = { _ in 0 }
+    /// True for a picture that takes the whole stage (a slide of its own size): it moves and wipes across the
+    /// stage. Everything else moves and wipes across the canvas, and is cut at it.
+    var wide: (Item) -> Bool = { _ in false }
     @ViewBuilder var content: (Item) -> Content
 
     struct Entry: Identifiable {
@@ -46,7 +49,7 @@ struct LayerTransition<Item: Equatable, Content: View>: View {
                         } else if look.visible {
                             content(it)
                                 .frame(width: canvasSize.width, height: canvasSize.height, alignment: .topLeading)
-                                .modifier(LookEffect(look: look))
+                                .modifier(LookEffect(look: look, wide: wide(it)))
                                 // See-through layers add the two pictures in a dissolve: an even mix.
                                 .blendMode(!opaque && i > 0 && next == nil && Self.mixes(e.transition) && look.opacity < 1 ? .plusLighter : .normal)
                         }
@@ -107,23 +110,25 @@ struct LayerTransition<Item: Equatable, Content: View>: View {
     }
 }
 
-/// `Transition.Look` as view modifiers, on the 1920 by 1080 canvas. A move or a wipe runs across the stage:
-/// the canvas, or all of a screen of another shape, so a slide wider than the canvas leaves whole.
+/// `Transition.Look` as view modifiers, on the 1920 by 1080 canvas. A `wide` picture (a slide of its own size)
+/// moves and wipes across the stage, all of a screen of another shape, so it leaves whole.
 struct LookEffect: ViewModifier {
     var look: Transition.Look
+    var wide = false
     @Environment(\.slideStage) private var stage
 
     func body(content: Content) -> some View {
-        let w = stage.width, h = stage.height
+        let r = wide ? stage : CGRect(origin: .zero, size: canvasSize)
+        let w = r.width, h = r.height
         content
             .scaleEffect(look.scale)
             .offset(x: look.offset.dx * w, y: look.offset.dy * h)
             .mask(alignment: .topLeading) {
-                if let r = look.reveal {
-                    Rectangle().frame(width: max(0, r.width * w), height: max(0, r.height * h))
-                        .offset(x: stage.minX + r.minX * w, y: stage.minY + r.minY * h)
+                if let v = look.reveal {
+                    Rectangle().frame(width: max(0, v.width * w), height: max(0, v.height * h))
+                        .offset(x: r.minX + v.minX * w, y: r.minY + v.minY * h)
                 } else {
-                    Rectangle().frame(width: w, height: h).offset(x: stage.minX, y: stage.minY)
+                    Rectangle().frame(width: w, height: h).offset(x: r.minX, y: r.minY)
                 }
             }
             .opacity(look.opacity)

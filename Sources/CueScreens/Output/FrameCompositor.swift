@@ -96,6 +96,8 @@ final class FrameCompositor: @unchecked Sendable {
     struct PlacedFeed {
         var feed: VideoFeed
         var rect: CGRect
+        /// The edges of a slide of its own size, in output pixels: the video is cut there, as the slide is.
+        var clip: CGRect? = nil
     }
 
     /// One layer's pictures, the newest last, each part way through its change.
@@ -409,10 +411,11 @@ final class FrameCompositor: @unchecked Sendable {
                 let src = CIImage(cvPixelBuffer: pb)
                 let e = src.extent
                 guard e.width > 0, e.height > 0 else { continue }
-                img = src.transformed(by: CGAffineTransform(translationX: -e.minX, y: -e.minY))
+                var placed = src.transformed(by: CGAffineTransform(translationX: -e.minX, y: -e.minY))
                     .transformed(by: CGAffineTransform(scaleX: v.rect.width / e.width, y: v.rect.height / e.height))
                     .transformed(by: CGAffineTransform(translationX: v.rect.minX, y: v.rect.minY))
-                    .composited(over: img)
+                if let clip = v.clip { placed = placed.cropped(to: clip) }
+                img = placed.composited(over: img)
             }
             return overlay.composited(over: img)
         }
@@ -657,21 +660,22 @@ private final class OverlayRenderer {
         }
 
         // Placed videos on the live slide and announcement.
-        var placed: [(MediaRef, Box)] = []
+        var placed: [(MediaRef, Box, Box?)] = []
         if !isStage {
             if look.layers.contains(.slide), look.themeID == nil, let ps = live.currentSlide { placed += Self.videos(ps, in: stage) }
             if look.layers.contains(.announcements), let ps = live.playSlide(live.announcement) { placed += Self.videos(ps, in: stage) }
         }
         let newHeld = placed.map(\.0)
-        for (m, b) in placed { _ = ElementPlayers.shared.retain(m, size: CGSize(width: b.w, height: b.h)) }
+        for (m, b, _) in placed { _ = ElementPlayers.shared.retain(m, size: CGSize(width: b.w, height: b.h)) }
         for m in held { ElementPlayers.shared.release(m) }
         held = newHeld
         let s = r.width / canvasSize.width
-        let feeds: [FrameCompositor.PlacedFeed] = placed.compactMap { m, b in
-            ElementPlayers.shared.feed(m).map {
-                FrameCompositor.PlacedFeed(feed: $0, rect: CGRect(x: r.minX + b.x * s, y: r.minY + (canvasSize.height - b.y - b.h) * s,
-                                                                  width: b.w * s, height: b.h * s))
-            }
+        // A box on the canvas, in output pixels (Core Image's y runs up).
+        func pixels(_ b: Box) -> CGRect {
+            CGRect(x: r.minX + b.x * s, y: r.minY + (canvasSize.height - b.y - b.h) * s, width: b.w * s, height: b.h * s)
+        }
+        let feeds: [FrameCompositor.PlacedFeed] = placed.compactMap { m, b, clip in
+            ElementPlayers.shared.feed(m).map { FrameCompositor.PlacedFeed(feed: $0, rect: pixels(b), clip: clip.map(pixels)) }
         }
 
         // The upper layers change with the slide's transition when the slide
@@ -753,11 +757,13 @@ private final class OverlayRenderer {
         return ctx.makeImage()
     }
 
-    /// The videos placed on a slide, each with its box as it lands on the canvas.
-    private static func videos(_ ps: PlaySlide, in stage: CGRect) -> [(MediaRef, Box)] {
-        ps.slide.elements.compactMap { e in
+    /// The videos placed on a slide, each with its box as it lands on the canvas, and for a slide of its own
+    /// size the slide's own edges there, which cut the video as they cut everything else on it.
+    private static func videos(_ ps: PlaySlide, in stage: CGRect) -> [(MediaRef, Box, Box?)] {
+        let edges = ps.size.isStandard ? nil : SlideFit.onCanvas(Box(x: 0, y: 0, w: ps.size.w, h: ps.size.h), of: ps.size, in: stage)
+        return ps.slide.elements.compactMap { e in
             guard e.kind == .media, let m = e.media, m.kind == .video else { return nil }
-            return (m, SlideFit.onCanvas(e.box, of: ps.size, in: stage))
+            return (m, SlideFit.onCanvas(e.box, of: ps.size, in: stage), edges)
         }
     }
 }
