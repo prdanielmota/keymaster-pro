@@ -241,9 +241,13 @@ enum CompanionSelfTest {
                 check("own page: a vote for nothing is refused", ask("POST", "/vote", ["d": phoneA, "poll": pid + 7, "option": 0]).status == 404
                       && ask("POST", "/vote", ["d": phoneA, "poll": pid, "option": 9]).status == 404 && room.poll?.counts == [0, 2])
                 var full = AudienceRoom.Poll(id: 1, question: "Q", options: ["A", "B"])
-                for i in 0..<AudienceRoom.maxVoters { _ = full.vote("voter-\(i)", i % 2) }
-                check("own page: a poll counts no more than its top", !full.vote("one-more-voter", 0) && full.vote("voter-0", 1)
+                for i in 0..<AudienceRoom.maxVoters { _ = full.vote("voter-\(i)", i % 2, from: "198.51.100.\(i % 10)") }
+                check("own page: a poll counts no more than its top", !full.vote("one-more-voter", 0, from: "203.0.113.200") && full.vote("voter-0", 1)
                       && full.counts.reduce(0, +) == AudienceRoom.maxVoters && full.counts[1] == AudienceRoom.maxVoters / 2 + 1)
+                var crowded = AudienceRoom.Poll(id: 2, question: "Q", options: ["A", "B"])
+                for i in 0..<AudienceRoom.maxVotersPerAddress { _ = crowded.vote("same-\(i)", 0, from: "203.0.113.1") }
+                check("own page: one address cannot take the whole poll", !crowded.vote("same-more", 0, from: "203.0.113.1")
+                      && crowded.vote("same-3", 1, from: "203.0.113.1") && crowded.vote("someone-else", 1, from: "203.0.113.2"))
                 let room400 = (0..<400).map { i in ask("POST", "/vote", ["d": "room-phone-\(i)", "poll": pid, "option": i % 2], peer: "203.0.113.50", at: t0.addingTimeInterval(12)).status }
                 let again400 = (0..<400).map { i in ask("POST", "/vote", ["d": "room-phone-\(i)", "poll": pid, "option": 0], peer: "203.0.113.50", at: t0.addingTimeInterval(14)).status }
                 check("own page: a whole room behind one address votes and changes its mind", room400.allSatisfy { $0 == 200 } && again400.allSatisfy { $0 == 200 }
@@ -284,7 +288,7 @@ enum CompanionSelfTest {
                 check("own page: a full limiter still paces who it knows", !lim.allow("k7", perSecond: 0.01, burst: 1, now: t1.addingTimeInterval(2)))
                 check("own page: a full limiter clears out", lim.allow("later", perSecond: 1, burst: 1, now: t1.addingTimeInterval(40)) && lim.count < 10)
                 let flood = (0..<2500).map { i in ask("GET", "/state", query: ["d": "flood-phone-\(i)"], peer: "198.51.100.7", at: t0.addingTimeInterval(30)).status }
-                check("own page: one address asking too fast is refused", flood.prefix(1500).allSatisfy { $0 == 200 } && flood.contains(429))
+                check("own page: one address asking too fast is refused", flood.prefix(1100).allSatisfy { $0 == 200 } && flood.contains(429))
                 let listener = AudienceServer()
                 let phone = NWEndpoint.hostPort(host: "192.168.1.50", port: 50000), here = NWEndpoint.hostPort(host: "127.0.0.1", port: 50000)
                 AudienceServer.allowLAN(false)

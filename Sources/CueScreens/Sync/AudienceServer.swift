@@ -34,11 +34,17 @@ final class AudienceRoom {
             counts = [Int](repeating: 0, count: options.count)
         }
 
-        /// Records a phone's vote. False when the poll has no room for one more voter.
-        mutating func vote(_ device: String, _ option: Int) -> Bool {
+        /// New voters each address has brought, so one address cannot take every place in the poll.
+        private var voters: [String: Int] = [:]
+
+        /// Records a phone's vote. False when the poll, or the phone's address, has no room for one more voter.
+        mutating func vote(_ device: String, _ option: Int, from address: String = "") -> Bool {
             guard counts.indices.contains(option) else { return false }
             if let old = votes[device] { counts[old] -= 1 }
-            else if votes.count >= AudienceRoom.maxVoters { return false }
+            else {
+                guard votes.count < AudienceRoom.maxVoters, voters[address, default: 0] < AudienceRoom.maxVotersPerAddress else { return false }
+                voters[address, default: 0] += 1
+            }
             votes[device] = option
             counts[option] += 1
             return true
@@ -60,6 +66,8 @@ final class AudienceRoom {
     nonisolated static let maxWaiting = 100
     /// Phones one poll counts. A room is a few hundred; this only stops made-up phones from filling memory.
     nonisolated static let maxVoters = 5_000
+    /// And from one address: a whole room behind one router fits, with places left for everyone else.
+    nonisolated static let maxVotersPerAddress = 1_500
     /// Hearts sent up the screens in a second, however many phones tap.
     nonisolated static let heartsPerSecond = 30.0
 
@@ -148,7 +156,7 @@ final class AudienceRoom {
             return HTTPResponse(status: 200, contentType: "text/html; charset=utf-8", body: Data(AudiencePage.html.utf8))
         case ("GET", "/state"):
             // A whole room behind one address asks a few hundred times a second; far past that is not a room.
-            guard limiter.allow("state@" + address(req), perSecond: 800, burst: 1600, now: now) else { return .error(429, "slow down") }
+            guard limiter.allow("state@" + address(req), perSecond: 600, burst: 1200, now: now) else { return .error(429, "slow down") }
             let device = Self.device(req.query["d"])
             if let device { noteSeen(device, now) }
             var out: [String: Any] = ["title": s.title, "hearts": s.hearts, "questions": s.comments, "poll": NSNull()]
@@ -175,7 +183,7 @@ final class AudienceRoom {
                   let option = (b["option"] as? NSNumber)?.intValue, p.options.indices.contains(option) else { return .error(404, "no such poll") }
             guard limiter.allow("vote@" + address(req), perSecond: 200, burst: 2000, now: now),
                   limiter.allow("vote:" + device, perSecond: 1, burst: 5, now: now) else { return .error(429, "slow down") }
-            guard p.vote(device, option) else { return .error(429, "full") }
+            guard p.vote(device, option, from: address(req)) else { return .error(429, "full") }
             poll = p
             KeyMasterCompanion.shared.deliver(["type": "pollUpdate", "slideIndex": 0, "pollBlockIdx": 0, "counts": p.counts])
             return .json(["ok": true, "counts": p.counts])
@@ -273,7 +281,12 @@ final class AudienceServer: NetServer, @unchecked Sendable {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var lanAllowed = false
 
+    nonisolated(unsafe) private static var tunnel = false
+
     static func allowLAN(_ on: Bool) { lock.lock(); lanAllowed = on; lock.unlock() }
+    /// True while the page has a public address, which is when a tunnel's word on who is asking is taken.
+    static func behindTunnel(_ on: Bool) { lock.lock(); tunnel = on; lock.unlock() }
+    private static var isBehindTunnel: Bool { lock.lock(); defer { lock.unlock() }; return tunnel }
 
     init() {
         super.init(name: "Audience")
@@ -313,7 +326,13 @@ final class AudienceServer: NetServer, @unchecked Sendable {
             case .complete(var req):
                 // Everything is paced here first, whatever it asks for: a flood is refused on this queue and
                 // never reaches the main thread, which is also drawing the screens.
-                guard self.gate.allow("all", perSecond: 1500, burst: 3000, now: Date()), self.waiting < AudienceServer.maxWaiting else {
+                // Each address first, at well under the pace for everyone together, so one sender cannot use
+                // up the whole room's share.
+                req.peer = NetServer.peer(c)
+                let now = Date()
+                guard self.gate.allow(AudienceRoom.address(req, behindTunnel: AudienceServer.isBehindTunnel), perSecond: 700, burst: 1400, now: now),
+                      self.gate.allow("everyone together", perSecond: 1500, burst: 3000, now: now),
+                      self.waiting < AudienceServer.maxWaiting else {
                     self.send(c, .error(429, "busy"))
                     return
                 }
@@ -321,7 +340,6 @@ final class AudienceServer: NetServer, @unchecked Sendable {
                     self.send(c, AudienceServer.page)
                     return
                 }
-                req.peer = NetServer.peer(c)
                 self.waiting += 1
                 onMain {
                     let resp = AudienceRoom.shared.respond(req)
@@ -375,6 +393,7 @@ final class AudienceHost {
     func apply() {
         let s = settings
         AudienceServer.allowLAN(s.lan)
+        AudienceServer.behindTunnel(!s.publicAddress.trimmingCharacters(in: .whitespaces).isEmpty)
         server.revalidate()
         let want: Int? = s.enabled && s.builtIn ? s.port : nil
         guard want != running else { return }
