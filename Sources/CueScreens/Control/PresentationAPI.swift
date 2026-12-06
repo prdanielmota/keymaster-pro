@@ -86,7 +86,7 @@ enum PresentationAPI {
                     ?? order.first { $0.group.name.lowercased().hasPrefix(name.lowercased()) }
                 guard let hit else { return .error(404, "no such group") }
                 focusedSinceLive = nil
-                // Director following a song through Churchfront Sync: Sync already has this section, and its
+                // Director following a song through Sync: Sync already has this section, and its
                 // slides spread across it, so a second trigger from Director would pull the slide back.
                 // And for a song with no slides here, "active" is still the last song: its group would be the
                 // wrong words. While the feed is live the feed decides, whichever presentation was named.

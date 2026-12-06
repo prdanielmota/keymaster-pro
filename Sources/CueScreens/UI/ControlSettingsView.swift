@@ -144,16 +144,16 @@ struct ControlSettingsView: View {
     // MARK: Playback and Director
 
     private var playback: some View {
-        SettingsCard(title: "Playback and Churchfront Tracks", subtitle: "Churchfront Sync: a playback app (Churchfront Tracks) tells KeyMaster Pro the song and where it is, and the slides follow.") {
-            port("Churchfront Sync", \.syncEnabled, \.syncPort)
+        SettingsCard(title: "Playback and Tracks", subtitle: "Sync: a playback app (Tracks) tells KeyMaster Pro the song and where it is, and the slides follow.") {
+            port("Sync", \.syncEnabled, \.syncPort)
             Toggle("Slides follow the tracks", isOn: bind(\.followPlayback)).toggleStyle(.switch).controlSize(.small)
-            Toggle("Services follow Churchfront Tracks' setlists", isOn: bind(\.syncServicesWithDirector)).toggleStyle(.switch).controlSize(.small)
-                .help("Each Churchfront Tracks setlist is a service here: its songs fill the service's Worship section in Churchfront Tracks' order. Everything else in the service stays yours.")
+            Toggle("Services follow Tracks' setlists", isOn: bind(\.syncServicesWithDirector)).toggleStyle(.switch).controlSize(.small)
+                .help("Each Tracks setlist is a service here: its songs fill the service's Worship section in Tracks' order. Everything else in the service stays yours.")
             Toggle("Make slides from a song's audio when it has none", isOn: bind(\.makeSlidesFromAudio)).toggleStyle(.switch).controlSize(.small)
             HStack(spacing: 10) {
-                Text("Churchfront Tracks address").foregroundStyle(Signal.inkMuted).frame(width: 140, alignment: .leading)
+                Text("Tracks address").foregroundStyle(Signal.inkMuted).frame(width: 140, alignment: .leading)
                 TextField("Found automatically", text: bind(\.directorAddress)).textFieldStyle(.roundedBorder).frame(width: 220)
-                    .help("Only when Churchfront Tracks is on a network Bonjour doesn't reach, such as another VLAN: its IP address.")
+                    .help("Only when Tracks is on a network Bonjour doesn't reach, such as another VLAN: its IP address.")
             }
             HStack(spacing: 10) {
                 Text("Slides come up").foregroundStyle(Signal.inkMuted).frame(width: 140, alignment: .leading)

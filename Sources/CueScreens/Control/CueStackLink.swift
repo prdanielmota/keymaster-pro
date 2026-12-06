@@ -230,7 +230,7 @@ final class CueStackLink {
 
     /// Opens CueStack with its last show, in the background, for this panel.
     func launch() {
-        guard let url = Self.appURL else { lastError = "Churchfront Cues isn't installed on this Mac."; return }
+        guard let url = Self.appURL else { lastError = "Cues isn't installed on this Mac."; return }
         let config = NSWorkspace.OpenConfiguration()
         config.activates = false
         config.arguments = ["--background"]

@@ -3,7 +3,7 @@ import Foundation
 /// Following the band from any track app by its guide track. MultiTracks Playback, Prime,
 /// Ableton sets and Loop Community all play a guide (cue) track that speaks the section before the band gets
 /// there: "Chorus, two, three, four" in MultiTracks' style, or just "Chorus" in others. CueScreens hears that track
-/// (the church routes the guide output into the Mac), and each call becomes a Churchfront Sync section message
+/// (the church routes the guide output into the Mac), and each call becomes a Sync section message
 /// for the song that is current. Nothing about the track app has to change, and nothing leaves the Mac.
 ///
 /// This file is the part with no audio and no app in it, so a headless test can run it: words in, calls out,

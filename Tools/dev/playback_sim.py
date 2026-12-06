@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A stand-in playback app for Churchfront Sync.
+"""A stand-in playback app for Sync.
 
 Plays a song's sections against the clock and tells CueScreens about it
 the way a playback app would: hello, song, section, and transport four times

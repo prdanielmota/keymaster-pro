@@ -350,7 +350,7 @@ enum RemoteAPI {
             "media": live.media?.name ?? "",
             "props": store.show.props.filter { live.props.contains($0.id) }.map(\.name),
         ]
-        // Director (or another playback app) over Churchfront Sync: CueLights holds song lights while it isn't playing.
+        // Director (or another playback app) over Sync: CueLights holds song lights while it isn't playing.
         let sync = PlaybackSync.shared
         let heard = sync.lastHeard.map { Date().timeIntervalSince($0) < 5 } ?? false
         var pb: [String: Any] = ["connected": heard || !sync.directors.isEmpty || !sync.peers.isEmpty, "playing": sync.playing, "position": sync.position]

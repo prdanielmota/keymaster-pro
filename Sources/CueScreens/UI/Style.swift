@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Churchfront Signal, the design system for Churchfront software, dark theme. Build with these semantic tokens;
+/// Signal, the app's design system, dark theme. Build with these semantic tokens;
 /// the brand core (Midnight, Grey, Refresh) is never tinted.
 enum Signal {
     static func hex(_ s: String) -> Color { (RGBA(hex: s) ?? .black).color }

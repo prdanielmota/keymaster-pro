@@ -1,10 +1,10 @@
 import Foundation
 import Network
 
-/// Churchfront Director's show feed, followed by Churchfront Sync.
+/// Director's show feed, followed by Sync.
 ///
 /// Director shares its show over Bonjour (`_cfshow._tcp`, the
-/// feed Churchfront Present reads): newline-delimited JSON, a `snapshot` (every song with its sections, the
+/// feed Present reads): newline-delimited JSON, a `snapshot` (every song with its sections, the
 /// loaded song) whenever it changes and a `transport` (song, playhead, playing) several times a second. We read
 /// it and hand Sync the loaded song's sections and playhead, so a group's slides spread across its section as
 /// they do for any playback app.
@@ -47,16 +47,16 @@ final class DirectorFeed {
     func refreshLink() {
         guard let pid = linkedPresentation, Store.shared.presentation(pid) == nil, let id = mappedID, let s = songs[id] else { return }
         linkedPresentation = Self.linked(s)
-        if let n = linkedPresentation, let p = Store.shared.presentation(n) { Live.shared.log("Churchfront Tracks: \(p.name) now follows its new copy") }
+        if let n = linkedPresentation, let p = Store.shared.presentation(n) { Live.shared.log("Tracks: \(p.name) now follows its new copy") }
     }
     private(set) var lastHeard: Date?
 
     /// Director's copy of the loaded song's stems, when Director runs on this Mac.
     var songFolder: URL? {
         guard let id = loadedID else { return nil }
-        // CueTracks (named Churchfront Director until) moves its library on first launch.
+        // CueTracks (named Director until) moves its library on first launch.
         let music = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music")
-        return ["CueTracks", "Churchfront Director"].lazy
+        return ["CueTracks", "Director"].lazy
             .map { music.appendingPathComponent("\($0)/Songs/\(id)") }
             .first { FileManager.default.fileExists(atPath: $0.path) }
     }
@@ -93,7 +93,7 @@ final class DirectorFeed {
             Task { @MainActor in
                 guard let self else { return }
                 for (name, c) in self.connections where Date().timeIntervalSince(self.heard[name] ?? .distantPast) > 6 {
-                    if self.followed.remove(name) != nil { Live.shared.log("Churchfront Tracks: \(name) went quiet, connecting again"); self.publish() }
+                    if self.followed.remove(name) != nil { Live.shared.log("Tracks: \(name) went quiet, connecting again"); self.publish() }
                     c.stateUpdateHandler = nil
                     c.cancel()
                     self.connections[name] = nil
@@ -135,7 +135,7 @@ final class DirectorFeed {
     private var lastLocalTry = Date.distantPast
     private var lastAddressTry = Date.distantPast
     /// Who we follow, for the Sync panel.
-    private func publish() { PlaybackSync.shared.directors = followed.sorted().map { "Churchfront Tracks (\($0))" } }
+    private func publish() { PlaybackSync.shared.directors = followed.sorted().map { "Tracks (\($0))" } }
 
     /// Director's fixed show port (`ShowSync.port`).
     static let port: UInt16 = 47110
@@ -160,7 +160,7 @@ final class DirectorFeed {
                 switch st {
                 case .ready:
                     guard self.judge(c, name: name) else { return }
-                    Live.shared.log("Churchfront Tracks: following \(name)")
+                    Live.shared.log("Tracks: following \(name)")
                     self.followed.insert(name); self.publish()
                     // Director sends its show (songs and sections) to a station that says hello, and otherwise
                     // only when the show changes: without this a station joining a loaded set never gets a map.
@@ -184,7 +184,7 @@ final class DirectorFeed {
         guard c.state == .ready else { return false }
         if NetAccess.allows(c) { trusted.insert(name); return true }
         if refused[name] == nil || Date().timeIntervalSince(refused[name]!) > 30 {
-            Live.shared.log("Churchfront Tracks: didn't follow \(name), control from other computers is off or it isn't listed")
+            Live.shared.log("Tracks: didn't follow \(name), control from other computers is off or it isn't listed")
         }
         refused[name] = Date()
         c.stateUpdateHandler = nil
@@ -197,7 +197,7 @@ final class DirectorFeed {
     func revalidate() {
         for (name, c) in connections where !pinned.contains(name) && c.state == .ready && !NetAccess.allows(c) {
             trusted.remove(name)
-            Live.shared.log("Churchfront Tracks: stopped following \(name), no longer allowed by the access settings")
+            Live.shared.log("Tracks: stopped following \(name), no longer allowed by the access settings")
             c.stateUpdateHandler = nil
             c.cancel()
             connections[name] = nil
@@ -365,7 +365,7 @@ final class DirectorFeed {
         guard p.playKey != key else { return }
         p.playKey = key
         Store.shared.update(p)
-        Live.shared.log("Churchfront Tracks: \(p.name) in \(key)")
+        Live.shared.log("Tracks: \(p.name) in \(key)")
     }
 
     /// Versions of one song (a studio and a live recording of one song, say) share one presentation's
@@ -388,7 +388,7 @@ final class DirectorFeed {
         p.timelineFromMap = t?.fromMap ?? false
         p.timingSource = id
         Store.shared.update(p)
-        Live.shared.log("Churchfront Tracks: \(p.name) uses \(title)'s timing" + (t == nil ? " (none yet)" : ""))
+        Live.shared.log("Tracks: \(p.name) uses \(title)'s timing" + (t == nil ? " (none yet)" : ""))
     }
 
     /// A song Director plays that has no slides here: when its stems are on this Mac and have enough singing in
@@ -397,18 +397,18 @@ final class DirectorFeed {
     private func makeSlides(_ id: String) {
         guard Store.shared.show.control.makeSlidesFromAudio, !madeFor.contains(id), let s = songs[id],
               let title = s["title"] as? String else { return }
-        let folder = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music/Churchfront Director/Songs/\(id)")
+        let folder = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music/Director/Songs/\(id)")
         guard FileManager.default.fileExists(atPath: folder.path) else { return }
         madeFor.insert(id)
         let key: String? = (s["originalKey"] as? String).flatMap { Transpose.pitch($0) != nil ? $0 : nil }
         let ccli = (s["ccliNumber"] as? String).flatMap { $0.isEmpty ? nil : $0 }
-        Live.shared.log("Churchfront Tracks: \(title) has no slides here; making them from its stems")
+        Live.shared.log("Tracks: \(title) has no slides here; making them from its stems")
         Task { @MainActor in
             do {
                 let r = try await SlidesFromAudio.make(title: title, picked: [folder], sections: Self.sections(of: s), ccli: ccli, key: key)
                 Store.shared.editShow { $0.directorLinks[id] = r.presentation.id }
                 self.mappedID = nil                       // map again: now it has slides
-            } catch { Live.shared.log("Churchfront Tracks: \(error.localizedDescription)") }
+            } catch { Live.shared.log("Tracks: \(error.localizedDescription)") }
         }
     }
 
@@ -419,21 +419,21 @@ final class DirectorFeed {
     private func autoTime(_ id: String) {
         guard !timedOnce.contains(id), let pid = linkedPresentation, let p = Store.shared.presentation(pid),
               p.timeline.isEmpty || p.timelineFromMap else { return }
-        let folder = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music/Churchfront Director/Songs/\(id)")
+        let folder = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music/Director/Songs/\(id)")
         guard FileManager.default.fileExists(atPath: folder.path) else { return }
         timedOnce.insert(id)
         // Nothing to listen to (a guide and instruments only): say so plainly; its slides follow Director's sections.
         guard !LyricTiming.sources([folder]).isEmpty else {
-            Live.shared.log("Churchfront Tracks: \(s(id)) has no vocal stem, so its slides follow Churchfront Tracks' sections.")
+            Live.shared.log("Tracks: \(s(id)) has no vocal stem, so its slides follow Tracks' sections.")
             return
         }
-        Live.shared.log("Churchfront Tracks: timing \(p.name) from its stems")
+        Live.shared.log("Tracks: timing \(p.name) from its stems")
         Task { @MainActor in
             do {
                 let r = try await LyricTiming.run(presentation: pid, picked: [folder], bpm: nil, save: false) { _ in }
                 guard var q = Store.shared.presentation(pid) else { return }
                 guard r.worded == 0 || Double(r.heard) / Double(r.worded) >= 0.5 else {
-                    Live.shared.log("Churchfront Tracks: \(p.name)'s stems have too few words to hear (\(r.heard) of \(r.worded)); its slides follow Churchfront Tracks' sections. Time from audio with its recording for better timing.")
+                    Live.shared.log("Tracks: \(p.name)'s stems have too few words to hear (\(r.heard) of \(r.worded)); its slides follow Tracks' sections. Time from audio with its recording for better timing.")
                     return
                 }
                 // Another version may have loaded while this one was heard (A4): the timing goes to the version
@@ -445,8 +445,8 @@ final class DirectorFeed {
                     q.otherTimings[id] = StoredTiming(cues: r.cues, fromMap: false)
                 }
                 Store.shared.update(q)
-                Live.shared.log("Churchfront Tracks: \(p.name) timed from its stems (\(r.heard) of \(r.worded) slides heard)")
-            } catch { Live.shared.log("Churchfront Tracks: \(p.name)'s slides follow Churchfront Tracks' sections (\(error.localizedDescription))") }
+                Live.shared.log("Tracks: \(p.name) timed from its stems (\(r.heard) of \(r.worded) slides heard)")
+            } catch { Live.shared.log("Tracks: \(p.name)'s slides follow Tracks' sections (\(error.localizedDescription))") }
         }
     }
 

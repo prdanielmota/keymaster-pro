@@ -41,7 +41,7 @@ enum DesignTools {
                       "slide": ["type": "integer", "description": "1 based, play order"]]]],
                  ["kind"]),
             tool("dress_service", """
-                Put media on a service by Churchfront's rules, filling only what is missing: \
+                Put media on a service by the house rules, filling only what is missing: \
                 each song gets its own motion loop on its first slide (it stays on the media layer \
                 until replaced); each message gets a still background in its series' colors on its \
                 second slide (and a title card on the first when it has none); announcements loop. \
@@ -214,7 +214,7 @@ enum DesignTools {
     }
 }
 
-/// Churchfront Sync for the assistant: what the playback app is doing, and a
+/// Sync for the assistant: what the playback app is doing, and a
 /// song's timing.
 @MainActor
 enum SyncTools {
@@ -229,15 +229,15 @@ enum SyncTools {
     ], [
         "name": "playback", "eager_input_streaming": true,
         "description": """
-            Churchfront Sync: slides that follow a playback app's tracks. status shows the connected app, \
+            Sync: slides that follow a playback app's tracks. status shows the connected app, \
             song, section and playhead. record starts or stops recording timing (each slide the operator \
             fires while the track plays saves its time). set_timing gives a song's slide times directly, \
             as [{slide, time}] with slides numbered in play order and times in seconds. clear_timing \
             removes them. follow turns following on or off. time_from_audio listens to the song's audio \
             on this Mac (paths: its stem folder, its original recording, or both; vocal stems and the recording \
             are heard, click, guide and instruments skipped) and times every slide to where it is sung; it runs \
-            in the background and reports in the log. With no paths it uses Churchfront Tracks' copy of the \
-            loaded song when Churchfront Tracks runs on this Mac.
+            in the background and reports in the log. With no paths it uses Tracks' copy of the \
+            loaded song when Tracks runs on this Mac.
             """,
         "input_schema": ["type": "object", "properties": [
             "action": ["type": "string", "enum": ["status", "record", "set_timing", "clear_timing", "follow", "time_from_audio", "slides_from_audio", "words_checked"]],
@@ -246,11 +246,11 @@ enum SyncTools {
             "key": ["type": "string", "description": "For slides_from_audio: the key it is played in"],
             "clean_up": ["type": "boolean", "description": "For slides_from_audio: ask Claude to tidy the heard words (default false; the API declines to write out song lyrics)"],
             "replace": ["type": "boolean", "description": "For slides_from_audio: replace a song of the same name"],
-            "sections": ["type": "array", "items": ["type": "object", "properties": ["name": ["type": "string"], "start": ["type": "number"], "end": ["type": "number"]]], "description": "For slides_from_audio: the song's sections in track time; omit to take Churchfront Tracks' for a song of that title, else found from the gaps in the singing"],
+            "sections": ["type": "array", "items": ["type": "object", "properties": ["name": ["type": "string"], "start": ["type": "number"], "end": ["type": "number"]]], "description": "For slides_from_audio: the song's sections in track time; omit to take Tracks' for a song of that title, else found from the gaps in the singing"],
             "on": ["type": "boolean"],
-            "services_from_director": ["type": "boolean", "description": "With follow: Churchfront Tracks' setlists fill the Worship section of matching services"],
-            "make_slides_from_audio": ["type": "boolean", "description": "With follow: a Churchfront Tracks song with no slides here gets them made from its stems"],
-            "director_address": ["type": "string", "description": "With follow: Churchfront Tracks' IP address when Bonjour can't find it (another VLAN); empty for automatic"],
+            "services_from_director": ["type": "boolean", "description": "With follow: Tracks' setlists fill the Worship section of matching services"],
+            "make_slides_from_audio": ["type": "boolean", "description": "With follow: a Tracks song with no slides here gets them made from its stems"],
+            "director_address": ["type": "string", "description": "With follow: Tracks' IP address when Bonjour can't find it (another VLAN); empty for automatic"],
             "presentation": ["type": "string", "description": "For set_timing and clear_timing; defaults to the playing song"],
             "paths": ["type": "array", "items": ["type": "string"], "description": "For time_from_audio"],
             "timing": ["type": "array", "items": ["type": "object", "properties": [

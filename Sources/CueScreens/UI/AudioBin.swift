@@ -388,7 +388,7 @@ struct AudioBin: View {
 }
 
 /// A Signal meter: two rows of segments from -60 to 0 dB, teal to amber to
-/// red, with the 12 degree slant of the Churchfront mark.
+/// red, cut on a 12 degree slant.
 struct LevelMeter: View {
     var levels: (Float, Float)
     private let segments = 24

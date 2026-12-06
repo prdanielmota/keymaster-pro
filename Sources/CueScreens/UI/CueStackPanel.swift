@@ -8,20 +8,20 @@ struct CueStackBar: View {
     var body: some View {
         HStack(spacing: 8) {
             Circle().fill(dot).frame(width: 6, height: 6)
-            Caps("Churchfront Cues", color: Signal.inkMuted)
+            Caps("Cues", color: Signal.inkMuted)
             if ui.cueStackPanel, !link.show.isEmpty {
                 Text(link.show).font(Signal.sans(12, .semibold)).foregroundStyle(Signal.ink).lineLimit(1).truncationMode(.middle)
             }
             Spacer(minLength: 4)
             if ui.cueStackPanel, link.status == .connected {
                 Button { link.reveal() } label: { Image(systemName: "macwindow").font(.system(size: 11)).foregroundStyle(Signal.inkMuted) }
-                    .buttonStyle(.plain).help("Open Churchfront Cues' own window, to edit the show")
+                    .buttonStyle(.plain).help("Open Cues' own window, to edit the show")
             }
             if ui.cueStackPanel, link.status == .connected || link.status == .noShow {
                 Button { link.quit() } label: { Image(systemName: "power").font(.system(size: 11, weight: .semibold)).foregroundStyle(Signal.inkMuted) }
-                    .buttonStyle(.plain).help("Quit Churchfront Cues (it asks first, and offers to save)")
+                    .buttonStyle(.plain).help("Quit Cues (it asks first, and offers to save)")
             }
-            SignalSwitch(label: "", isOn: $ui.cueStackPanel).help(ui.cueStackPanel ? "Hide the Churchfront Cues panel" : "Show Churchfront Cues' cue lists here")
+            SignalSwitch(label: "", isOn: $ui.cueStackPanel).help(ui.cueStackPanel ? "Hide the Cues panel" : "Show Cues' cue lists here")
         }
         .padding(.horizontal, 16).frame(height: 36)
         .background(Signal.surfaceHeader)
@@ -49,11 +49,11 @@ struct CueStackPanel: View {
             CueStackBar()
             switch link.status {
             case .connected: connected
-            case .noShow: notice("Churchfront Cues is running with no show open.", button: ("Open Churchfront Cues", { link.reveal() }))
-            case .starting: notice("Starting Churchfront Cues…", button: nil)
+            case .noShow: notice("Cues is running with no show open.", button: ("Open Cues", { link.reveal() }))
+            case .starting: notice("Starting Cues…", button: nil)
             case .notRunning:
-                notice(CueStackLink.appURL == nil ? "Churchfront Cues isn't installed on this Mac." : "Churchfront Cues isn't running.",
-                       button: CueStackLink.appURL == nil ? nil : ("Start Churchfront Cues", { link.launch() }),
+                notice(CueStackLink.appURL == nil ? "Cues isn't installed on this Mac." : "Cues isn't running.",
+                       button: CueStackLink.appURL == nil ? nil : ("Start Cues", { link.launch() }),
                        detail: "It opens with its last show, in the background: no window, no Dock icon.")
             }
         }
@@ -99,7 +99,7 @@ struct CueStackPanel: View {
         VStack(alignment: .leading, spacing: 8) {
             if link.lists.count > 1 {
                 Menu {
-                    Button("Follow Churchfront Cues") { link.chosenList = nil }
+                    Button("Follow Cues") { link.chosenList = nil }
                     Divider()
                     ForEach(link.lists) { l in Button(l.name) { link.chosenList = l.id } }
                 } label: {
@@ -110,7 +110,7 @@ struct CueStackPanel: View {
                     }
                 }
                 .menuStyle(.button).buttonStyle(.plain).fixedSize()
-                .help("Which Churchfront Cues cue list to show here. Follow Churchfront Cues shows the one open there.")
+                .help("Which Cues cue list to show here. Follow Cues shows the one open there.")
             }
             HStack(alignment: .center, spacing: 10) {
                 VStack(alignment: .leading, spacing: 6) {
@@ -142,7 +142,7 @@ struct CueStackPanel: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("\(title) in Churchfront Cues")
+        .help("\(title) in Cues")
     }
 
     private func label(_ c: CueStackLink.Cue) -> String { c.number.isEmpty ? c.name : "\(c.number) · \(c.name)" }
@@ -212,7 +212,7 @@ struct CueStackGoButton: View {
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.4)
         .onHover { hovering = $0 }
-        .help("GO in Churchfront Cues: fires the cue on standby")
+        .help("GO in Cues: fires the cue on standby")
     }
 }
 
@@ -270,6 +270,6 @@ struct CueStackRow: View {
             else if current { Rectangle().strokeBorder(CueStackTag.current.opacity(0.7), lineWidth: 1) }
         }
         .contentShape(Rectangle())
-        .help(cue.armed ? "Click to make this next. Right-click to start or stop it." : "Disarmed in Churchfront Cues")
+        .help(cue.armed ? "Click to make this next. Right-click to start or stop it." : "Disarmed in Cues")
     }
 }

@@ -37,7 +37,7 @@ struct ConnectionsSettings: View {
                 } else {
                     ClaudeKeyCard { claudeKey = true }
                 }
-                Text("Optional. When Churchfront Tracks plays a song KeyMaster Pro doesn't have, KeyMaster Pro can write its slides from the song's audio. That uses a Claude API key, billed to the church's Anthropic account.")
+                Text("Optional. When Tracks plays a song KeyMaster Pro doesn't have, KeyMaster Pro can write its slides from the song's audio. That uses a Claude API key, billed to the church's Anthropic account.")
                     .font(.caption).foregroundStyle(.secondary)
             } header: { Text("Slides from audio") }
 

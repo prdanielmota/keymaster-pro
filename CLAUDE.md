@@ -1,8 +1,8 @@
-# Churchfront Screens
+# KeyMaster Pro
 
 ## Clean-room rule (read before any work)
 
-Churchfront builds its own church production software. Build only from our own ideas and public information, so nothing in this app can be claimed as copied.
+This project is its own church production software. Build only from our own ideas and public information, so nothing in this app can be claimed as copied.
 
 Never:
 - Open, unpack, decompile, disassemble, class-dump or read files inside another company's app bundle (strings and localization files, nibs, assets, frameworks, plists), even when the app is installed on this Mac.
@@ -21,7 +21,7 @@ If a task seems to need anything on the Never list, stop and ask the maintainers
 
 ## Build and test
 
-- `swift build` (SwiftPM, Swift 5 mode, macOS 14+). `Tools/make_app.sh [debug|release]` makes `Release/Churchfront Screens.app`, ad hoc signed.
+- `swift build` (SwiftPM, Swift 5 mode, macOS 14+). `Tools/make_app.sh [debug|release]` makes `Release/KeyMaster Pro.app`, ad hoc signed.
 - Always test against a throwaway library: `CUESCREENS_LIBRARY=<folder>`. Set every screen's output to none in a test library, so no display gets taken over.
 - `CUESCREENS_TOOLTEST=<calls.json>` runs `[[tool, input], ...]` through the assistant's tools without the API, writes `<calls.json>.out`, and quits.
 - Self-tests live in `Sources/CueScreens/SelfTests` and compile into debug builds only. `Tools/dev/run_selftests.sh` runs the main suite on a throwaway library; add a check for every fix or feature.

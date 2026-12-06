@@ -229,7 +229,7 @@ final class Store {
 
     /// The service to open on: the next one coming up, else the latest one.
     /// Undated playlists come last, so the starter never wins over a real Sunday.
-    /// The service for the setlist selected in Churchfront Director, when Director is followed (ServiceSync).
+    /// The service for the setlist selected in Director, when Director is followed (ServiceSync).
     @ObservationIgnored var directorPlaylistID: UUID?
     var currentPlaylist: Playlist? {
         if let id = directorPlaylistID, let pl = playlist(id) { return pl }

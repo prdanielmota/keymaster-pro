@@ -87,10 +87,10 @@ final class MIDIService {
         }
         client = c
         var ip = MIDIPortRef()
-        err = MIDIInputPortCreateWithProtocol(c, "CueScreens In" as CFString, ._1_0, &ip, MIDIService.receiveBlock())
+        err = MIDIInputPortCreateWithProtocol(c, "KeyMaster Pro In" as CFString, ._1_0, &ip, MIDIService.receiveBlock())
         if err == noErr { inPort = ip } else { Live.shared.log("MIDI: could not open an input port (\(err))") }
         var op = MIDIPortRef()
-        err = MIDIOutputPortCreate(c, "CueScreens Out" as CFString, &op)
+        err = MIDIOutputPortCreate(c, "KeyMaster Pro Out" as CFString, &op)
         if err == noErr { outPort = op } else { Live.shared.log("MIDI: could not open an output port (\(err))") }
         return true
     }

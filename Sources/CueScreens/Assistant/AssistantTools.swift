@@ -116,7 +116,7 @@ enum AssistantTools {
                   "width": ["type": "integer", "description": "The screen's size in pixels (default 1920 by 1080), such as 2064 by 1032 for a 2:1 LED wall"],
                   "height": ["type": "integer"],
                   "group": ["type": "array", "description": "Send this screen across several Blackmagic outputs (an LED wall fed by two or more): each part is a region of the screen in its pixels from the top left, sent at its own size in the top left corner of that output's signal. Give parts, or outputs alone to split the screen into equal slices across. [] clears it.", "items": ["type": "object", "properties": ["output": ["type": "integer", "description": "Blackmagic output number from get_show"], "x": ["type": "integer"], "y": ["type": "integer"], "w": ["type": "integer"], "h": ["type": "integer"], "mode": ["type": "string", "description": "Such as 1080p5994 (the default)"]], "required": ["output"]]],
-                  "cuelights": ["type": "string", "enum": ["full", "words", "off"], "description": "How this screen is shared with Churchfront Lights on this Mac (its room view shows the picture, and lights can follow its colours). Every screen is shared, full picture, unless set: the full picture, the words only, or off"],
+                  "cuelights": ["type": "string", "enum": ["full", "words", "off"], "description": "How this screen is shared with Lights on this Mac (its room view shows the picture, and lights can follow its colours). Every screen is shared, full picture, unless set: the full picture, the words only, or off"],
                   "shape": ["type": "object", "description": "Masks and edge blending. shows: whole, left or right (of two projectors, with overlap px); corner_radius; mask (PNG path, white shows); blend_left/right/top/bottom px; gamma. {} clears it.",
                             "properties": ["shows": ["type": "string", "enum": ["whole", "left", "right"]], "overlap": ["type": "number"],
                                            "corner_radius": ["type": "number"], "mask": str,
@@ -183,7 +183,7 @@ enum AssistantTools {
         // A Director address typed in is trusted to drive the slides without NetAccess, so a new one needs a yes.
         if name == "playback", let addr = (input["director_address"] as? String)?.trimmingCharacters(in: .whitespaces),
            !addr.isEmpty, addr != Store.shared.show.control.directorAddress {
-            guard await confirm("Let Claude follow Churchfront Tracks at \(addr)? That computer will be able to change the slides.") else {
+            guard await confirm("Let Claude follow Tracks at \(addr)? That computer will be able to change the slides.") else {
                 return Outcome(text: "The operator said no. Nothing was changed.", isError: true, summary: "Didn't set the Director address")
             }
         }

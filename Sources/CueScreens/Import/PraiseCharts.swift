@@ -8,7 +8,7 @@ import Network
 /// put the chords from an owned Chords & Lyrics chart on a song (new or
 /// already in the library).
 ///
-/// Signs in with OAuth 1.0a: Churchfront's consumer key and secret (in the
+/// Signs in with OAuth 1.0a: the app's consumer key and secret (in the
 /// keychain), then the church approves KeyMaster Pro once on
 /// praisecharts.com in the browser. The access token is kept in the keychain.
 /// Lyrics come with every search result; the ChordPro chart downloads only for

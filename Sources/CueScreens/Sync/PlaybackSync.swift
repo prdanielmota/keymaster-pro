@@ -2,7 +2,7 @@ import Foundation
 import Network
 import Observation
 
-/// Churchfront Sync: slides that play along with a
+/// Sync: slides that play along with a
 /// playback app's tracks. The playback app tells us what song is cued, where
 /// its playhead is and which section it has entered; we fire the slides.
 ///
@@ -10,7 +10,7 @@ import Observation
 /// `_cfsync._tcp` over Bonjour), or one JSON object per UDP datagram to the
 /// same port (broadcast works). We also look for apps advertising
 /// `_cfplayback._tcp` and connect to them. The full protocol, for the
-/// playback app's side, is in Docs/CHURCHFRONT SYNC.md.
+/// playback app's side, is in Docs/SYNC.md.
 ///
 /// How a song's slides follow:
 /// - with a recorded timing (`Presentation.timeline`), the slide whose time
@@ -27,7 +27,7 @@ final class PlaybackSync {
 
     // What the playback app last told us.
     var peers: [String] = []                 // connected apps, by name
-    var directors: [String] = []        // Churchfront Director feeds followed (DirectorFeed)
+    var directors: [String] = []        // Director feeds followed (DirectorFeed)
     var song: String?                        // its title
     var artist: String?
     var songKey: String?
@@ -286,7 +286,7 @@ final class PlaybackSync {
         // A UDP sender's address can be faked, so UDP carries only where the music is (song, section, position).
         // Anything that acts on the screens directly ("cue", "command") must come over a TCP connection.
         if overUDP, Self.connectionOnly.contains(type) {
-            Live.shared.log("Churchfront Sync: ignored a \(type) message sent over UDP; it needs a TCP connection")
+            Live.shared.log("Sync: ignored a \(type) message sent over UDP; it needs a TCP connection")
             return
         }
         lastHeard = Date()
@@ -488,7 +488,7 @@ final class PlaybackSync {
         if sections.isEmpty, section == nil { clearOtherSong(except: p.id) }
         if sections.isEmpty, section == nil, warnedUntimed != p.id {
             warnedUntimed = p.id
-            Live.shared.log("Playback: \(p.name) has no timing and no sections in the playback app, so its slides won't follow. Mark its sections in Churchfront Tracks (Sections, Detect from guide), time it from its audio here, or click its slides.")
+            Live.shared.log("Playback: \(p.name) has no timing and no sections in the playback app, so its slides won't follow. Mark its sections in Tracks (Sections, Detect from guide), time it from its audio here, or click its slides.")
         }
         // Untimed: spread a section's slides across it.
         guard let name = section, let start = sectionStart, let end = sectionEnd, end > start,

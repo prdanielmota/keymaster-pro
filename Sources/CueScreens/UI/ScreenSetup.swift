@@ -566,14 +566,14 @@ struct ScreenRow: View {
                 }
                 // Every screen goes to CueLights on this Mac unless turned off here.
                 HStack(spacing: 8) {
-                    Text("CHURCHFRONT LIGHTS").font(Signal.label).tracking(12 * 0.09).foregroundStyle(Signal.inkMuted).lineLimit(2).minimumScaleFactor(0.6).frame(width: 70, alignment: .leading)
+                    Text("LIGHTS").font(Signal.label).tracking(12 * 0.09).foregroundStyle(Signal.inkMuted).lineLimit(2).minimumScaleFactor(0.6).frame(width: 70, alignment: .leading)
                     Picker("", selection: Binding(get: { screen.lightsShare == "words" || screen.lightsShare == "off" ? screen.lightsShare! : "" },
                                                   set: { screen.lightsShare = $0.isEmpty ? nil : $0 })) {
                         Text("Full picture").tag("")
                         Text("Words only").tag("words")
                         Text("Not shared").tag("off")
                     }.labelsHidden().fixedSize()
-                    Text(screen.lightsShare == "off" ? "Churchfront Lights on this Mac won't see this screen (another Mac: NDI)" : "Churchfront Lights on this Mac shows it as \"\(screen.name)\"")
+                    Text(screen.lightsShare == "off" ? "Lights on this Mac won't see this screen (another Mac: NDI)" : "Lights on this Mac shows it as \"\(screen.name)\"")
                         .font(Signal.mono(11)).foregroundStyle(Signal.inkSubtle)
                 }
                 if screen.role == .audience {

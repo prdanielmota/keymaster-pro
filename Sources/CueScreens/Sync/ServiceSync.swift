@@ -117,7 +117,7 @@ enum ServiceSync {
                       !last.contains(.presentation(pid)), let sid = songs[i]["id"] as? String else { continue }
                 store.editShow { $0.directorLinks[sid] = pid }
                 learned = true
-                Live.shared.log("Churchfront Tracks: \(songs[i]["title"] as? String ?? "song") uses \(store.presentation(pid)?.name ?? "these slides") from now on")
+                Live.shared.log("Tracks: \(songs[i]["title"] as? String ?? "song") uses \(store.presentation(pid)?.name ?? "these slides") from now on")
             }
             // Once, then on with the songs as they are now (A6: calling sync again saw the same block and
             // learned again forever, a stack overflow on every drop).
@@ -127,7 +127,7 @@ enum ServiceSync {
                       store.show.directorLinks[sid] != nil else { continue }
                 store.editShow { $0.directorLinks[sid] = nil }
                 learned = true
-                Live.shared.log("Churchfront Tracks: \(songs[i]["title"] as? String ?? "song") no longer uses those slides")
+                Live.shared.log("Tracks: \(songs[i]["title"] as? String ?? "song") no longer uses those slides")
             }
             if learned { wanted = kinds() }
         }
@@ -151,7 +151,7 @@ enum ServiceSync {
         store.editShow { sh in
             if let i = sh.playlists.firstIndex(where: { $0.id == saved.id }) { sh.playlists[i] = saved } else { sh.playlists.append(saved) }
         }
-        Live.shared.log("Churchfront Tracks: \(saved.name) has \(block.count) songs" + (wanted.contains { if case .placeholder = $0 { return true }; return false } ? ", some without slides" : ""))
+        Live.shared.log("Tracks: \(saved.name) has \(block.count) songs" + (wanted.contains { if case .placeholder = $0 { return true }; return false } ? ", some without slides" : ""))
     }
 
     /// The setlist chosen in Director is the service here (nothing to pick in CueScreens), and its songs'
@@ -165,7 +165,7 @@ enum ServiceSync {
         if lastSelected != sel {
             lastSelected = sel
             UIState.shared.playlistID = pl.id
-            Live.shared.log("Churchfront Tracks: \(pl.name) is the service")
+            Live.shared.log("Tracks: \(pl.name) is the service")
         }
         // One key per presentation: the next time it comes up after the loaded item (else its first time in the set),
         // written only when it changes (A1: a song in the set twice in two keys flipped and saved every 2 s).

@@ -530,7 +530,7 @@ struct NetworkPage: View {
         Service(key: "TCP", name: "TCP text", kind: "TCP", on: \.tcpEnabled, port: \.tcpPort, usedBy: "Stream Deck, Companion", sources: ["TCP"]),
         Service(key: "UDP", name: "UDP text", kind: "UDP", on: \.udpEnabled, port: \.udpPort, usedBy: "Lighting desks, scripts", sources: ["UDP"]),
         Service(key: "RossTalk", name: "RossTalk", kind: "Ross", on: \.rossTalkEnabled, port: \.rossTalkPort, usedBy: "A switcher's GPI and custom controls", sources: ["RossTalk"]),
-        Service(key: "Sync", name: "Churchfront Sync", kind: "Sync", on: \.syncEnabled, port: \.syncPort, usedBy: "Churchfront Tracks and Lights", sources: []),
+        Service(key: "Sync", name: "Sync", kind: "Sync", on: \.syncEnabled, port: \.syncPort, usedBy: "Tracks and Lights", sources: []),
         Service(key: "Presentation API", name: "Presentation API", kind: "API", on: \.proPresenterAPIEnabled, port: \.proPresenterAPIPort, usedBy: "Playback and show apps built for ProPresenter's published API", sources: ["Presentation API"]),
     ]
 
@@ -700,8 +700,8 @@ struct SyncPage: View {
             .overlay(RoundedRectangle(cornerRadius: Signal.rMD).stroke(Signal.line))
             KitPanel(title: "Followers", padded: false) {
                 VStack(spacing: 0) {
-                    follower(.playback, "Playback and Churchfront Tracks", "The song and its position move the slides", on: bind(\.followPlayback),
-                             from: "Churchfront Sync, port \(c.syncPort)", page: .network, state: !(sync.peers + sync.directors).isEmpty ? "Following " + (sync.peers + sync.directors).joined(separator: ", ") : sync.status)
+                    follower(.playback, "Playback and Tracks", "The song and its position move the slides", on: bind(\.followPlayback),
+                             from: "Sync, port \(c.syncPort)", page: .network, state: !(sync.peers + sync.directors).isEmpty ? "Following " + (sync.peers + sync.directors).joined(separator: ", ") : sync.status)
                     follower(.sections, "Sections from MIDI", "A note per section puts it up", on: bind(\.midiSectionsEnabled), from: "MIDI channel \(c.midiSectionChannel)", page: .midi, state: c.midiSectionsEnabled ? "On" : "Off")
                     follower(.guide, "Guide track", "Section calls on the guide put up each section", on: Binding(get: { c.guideEnabled }, set: { v in store.editShow { $0.control.guideEnabled = v }; GuideInput.shared.apply() }),
                              from: "Audio in: " + (c.guideDevice.isEmpty ? "Mac default" : "chosen input") + ", ch \(c.guideChannel)", page: .audio, state: c.guideEnabled ? GuideInput.shared.status : "Off")
@@ -720,7 +720,7 @@ struct SyncPage: View {
             }
         } inspector: {
             switch pick {
-            case .playback: InspectorTitle(eyebrow: "Follower", title: "Playback and Churchfront Tracks"); ControlSettingsView(piece: .playback)
+            case .playback: InspectorTitle(eyebrow: "Follower", title: "Playback and Tracks"); ControlSettingsView(piece: .playback)
             case .sections: InspectorTitle(eyebrow: "Follower", title: "Sections from MIDI"); ControlSettingsView(piece: .sections)
             case .guide: InspectorTitle(eyebrow: "Follower", title: "Guide track"); ControlSettingsView(piece: .guide)
             case .vocal: InspectorTitle(eyebrow: "Follower", title: "Follow the singer"); AudioSettings(piece: .vocal)

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Churchfront Sync, for the operator: which playback app is connected, the
+/// Sync, for the operator: which playback app is connected, the
 /// song and section it is in, and the switches for following and recording.
 struct SyncTool: View {
     var sync = PlaybackSync.shared
@@ -49,20 +49,20 @@ struct SyncTool: View {
             Toggle("Slides follow the tracks", isOn: Binding(get: { store.show.control.followPlayback },
                                                             set: { v in store.editShow { $0.control.followPlayback = v } }))
                 .toggleStyle(.switch).controlSize(.small).font(Signal.bodySm)
-            Toggle("Services follow Churchfront Tracks' setlists", isOn: Binding(get: { store.show.control.syncServicesWithDirector },
+            Toggle("Services follow Tracks' setlists", isOn: Binding(get: { store.show.control.syncServicesWithDirector },
                                                                       set: { v in store.editShow { $0.control.syncServicesWithDirector = v } }))
                 .toggleStyle(.switch).controlSize(.small).font(Signal.bodySm)
-                .help("Churchfront Tracks owns the set. Each Churchfront Tracks setlist is a service here: its songs fill the service's Worship section, in Churchfront Tracks' order, matched by Churchfront Tracks' link, then CCLI number, then title. Changes there come back from Churchfront Tracks; everything else in the service stays yours.")
+                .help("Tracks owns the set. Each Tracks setlist is a service here: its songs fill the service's Worship section, in Tracks' order, matched by Tracks' link, then CCLI number, then title. Changes there come back from Tracks; everything else in the service stays yours.")
             // Services whose Director setlist was deleted ("(not in Director)"): tidied away on request, after a
             // confirmation (A2: they piled up).
             let orphans = store.show.playlists.filter { $0.directorSetlistID == nil && $0.name.hasSuffix(ServiceSync.orphanSuffix) }
             if !orphans.isEmpty {
                 HStack {
-                    Text("\(orphans.count) service\(orphans.count == 1 ? "" : "s") no longer in Churchfront Tracks").font(Signal.sans(11)).foregroundStyle(Signal.inkMuted)
+                    Text("\(orphans.count) service\(orphans.count == 1 ? "" : "s") no longer in Tracks").font(Signal.sans(11)).foregroundStyle(Signal.inkMuted)
                     Spacer()
                     PillButton(title: "Remove", quiet: true) { confirmTidy = true }
                 }
-                .confirmationDialog("Remove \(orphans.count) service\(orphans.count == 1 ? "" : "s") whose setlist was deleted in Churchfront Tracks?",
+                .confirmationDialog("Remove \(orphans.count) service\(orphans.count == 1 ? "" : "s") whose setlist was deleted in Tracks?",
                                     isPresented: $confirmTidy) {
                     Button("Remove \(orphans.count)", role: .destructive) {
                         let ids = Set(orphans.map(\.id))

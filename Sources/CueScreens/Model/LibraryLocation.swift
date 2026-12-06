@@ -10,7 +10,7 @@ enum LibraryLocation {
     static let key = "libraryPath"
     static let folderName = "KeyMaster Pro"
     /// The folder's earlier names, oldest first.
-    static let earlierFolderNames = ["CueScreens", "Churchfront Screens"]
+    static let earlierFolderNames = ["CueScreens", "KeyMaster Pro"]
 
     /// The app's own folder inside `base` (Documents, Movies): a folder under an earlier name while one is there,
     /// since it holds a library or recordings already, otherwise KeyMaster Pro.

@@ -103,7 +103,7 @@ struct Toolbar: View {
             HStack(spacing: 12) {
                 HStack(spacing: 7) {
                     CueScreensLogo().frame(width: 18, height: 19)
-                    Text("SCREENS").font(Signal.sans(13, .bold)).tracking(13 * 0.09)   // the logo says Churchfront
+                    Text("SCREENS").font(Signal.sans(13, .bold)).tracking(13 * 0.09)
                 }
                 .padding(.leading, 76)          // clear of the window buttons
                 Hairline(vertical: true).frame(height: 16)
@@ -716,8 +716,8 @@ struct ShowModeButton: View {
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .help(ui.showMode
-              ? "Show mode: slides, messages, stage messages and clears; Churchfront Cues runs the rest. Click for Edit mode (Command-M)."
-              : "Edit mode: everything. Click for Show mode, for services run from Churchfront Cues (Command-M).")
+              ? "Show mode: slides, messages, stage messages and clears; Cues runs the rest. Click for Edit mode (Command-M)."
+              : "Edit mode: everything. Click for Show mode, for services run from Cues (Command-M).")
     }
 }
 

@@ -961,7 +961,7 @@ struct PlanningCenterSettings: View {
     }
 }
 
-/// PraiseCharts: Churchfront's consumer key and secret, then the church signs in once in the browser.
+/// PraiseCharts: the app's consumer key and secret, then the church signs in once in the browser.
 struct PraiseChartsSettings: View {
     @State private var key = ""
     @State private var secret = ""
@@ -1016,7 +1016,7 @@ struct PraiseChartsSettings: View {
 /// Trademark notices, shown in Settings, General.
 enum Notices {
     static let text = """
-        KeyMaster Pro is an independent project by Churchfront. It isn't affiliated with, endorsed by or sponsored by \
+        KeyMaster Pro is an independent project, a modified fork of Churchfront Screens (Apache 2.0). It isn't affiliated with Churchfront LLC, and it isn't affiliated with, endorsed by or sponsored by \
         Renewed Vision. ProPresenter is a registered trademark of Renewed Vision, LLC; KeyMaster Pro reads its files \
         only so churches can bring their own songs over. NDI is a registered trademark of Vizrt NDI AB. Planning Center, \
         PraiseCharts, MultiTracks, SongSelect and CCLI, YouTube, Facebook, Resi and Blackmagic Design are trademarks of their owners, \

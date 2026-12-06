@@ -635,7 +635,7 @@ struct Playlist: Codable, Hashable, Identifiable {
     var name: String
     var date: Date? = nil
     var items: [PlaylistItem] = []
-    var directorSetlistID: UUID? = nil   // kept in step with this Churchfront Director setlist (ServiceSync)
+    var directorSetlistID: UUID? = nil   // kept in step with this Director setlist (ServiceSync)
 }
 
 // MARK: - Layers, screens and looks
@@ -1108,7 +1108,7 @@ struct ControlSettings: Codable, Hashable {
     var allowRemoteControl = false
     /// With allowRemoteControl, only these addresses (empty is any address on the network).
     var allowedHosts: [String] = []
-    var syncEnabled = true               // Churchfront Sync: follow a playback app
+    var syncEnabled = true               // Sync: follow a playback app
     var syncPort = 57134
     var followPlayback = true
     var syncServicesWithDirector = true  // Director's setlists as services (ServiceSync)

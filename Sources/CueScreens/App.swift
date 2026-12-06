@@ -452,7 +452,7 @@ struct HelpView: View {
             }
             Text("Closed an output window? Screens, Reopen Output Windows brings it back. Closed the operator window? Window, KeyMaster Pro brings it back.")
                 .font(Signal.sans(12)).foregroundStyle(Signal.inkMuted).fixedSize(horizontal: false, vertical: true)
-            Link("KeyMaster Pro on GitHub", destination: URL(string: "https://github.com/prdanielmota/churchfront-screens")!)
+            Link("KeyMaster Pro on GitHub", destination: URL(string: "https://github.com/prdanielmota/keymaster-pro")!)
                 .font(Signal.sans(13, .semibold))
         }
         .padding(24)

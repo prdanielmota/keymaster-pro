@@ -32,7 +32,7 @@ enum ObjectTools {
     ]
     /// Single settings in show.json.
     nonisolated static let settings: [(key: String, what: String)] = [
-        ("control", "MIDI, network control, Churchfront Tracks sync, guide track (the remote password is never shown or set here)"),
+        ("control", "MIDI, network control, Tracks sync, guide track (the remote password is never shown or set here)"),
         ("logo", "the media shown by Clear to logo"),
         ("slideTransition", "the show's text transition"),
         ("mediaTransition", "the show's media transition"),
