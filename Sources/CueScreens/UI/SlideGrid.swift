@@ -619,7 +619,7 @@ struct SlideThumb: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            CanvasFit(transparent: true) { SlideCanvas(slide: ps.slide, theme: theme, showsSlideMedia: true) }
+            CanvasFit(transparent: true) { SlideCanvas(slide: ps.slide, theme: theme, showsSlideMedia: true, size: ps.size) }
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .overlay(alignment: .bottom) { ps.group.color.color.frame(height: 3) }
                 .overlay(alignment: .topTrailing) {

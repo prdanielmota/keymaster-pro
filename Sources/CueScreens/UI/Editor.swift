@@ -243,6 +243,7 @@ struct EditorView: View {
         if p.wrappedValue.kind == .announcement { AdvanceMenu(presentation: p) }
         PresentationBuildButton(presentation: p, open: $wholeBuildOpen, preview: { previewStart = Date() }).fixedSize()
         PresentationTransitionsButton(presentation: p).fixedSize()
+        SlideSizeButton(presentation: p).fixedSize()
     }
 
     /// The simple editor puts adding things here; the full one its build, transitions and loop settings.
@@ -270,11 +271,11 @@ struct EditorView: View {
         } label: { Label("Shape", systemImage: "square.on.circle") }.fixedSize().help("Add a shape")
         Menu {
             Button("Choose a file…") {
-                if let path = pickFile(), let m = MediaRef.from(url: URL(fileURLWithPath: path)), m.kind != .audio { insert(PlacedMedia.element(for: m)) }
+                if let path = pickFile(), let m = MediaRef.from(url: URL(fileURLWithPath: path)), m.kind != .audio { insert(PlacedMedia.element(for: m, size: p.wrappedValue.size)) }
             }
             let bin = store.show.media.filter { $0.kind == .image || $0.kind == .video }
             if !bin.isEmpty {
-                Section("From the media bin") { ForEach(bin) { m in Button(m.name) { var c = m; c.id = UUID(); insert(PlacedMedia.element(for: c)) } } }
+                Section("From the media bin") { ForEach(bin) { m in Button(m.name) { var c = m; c.id = UUID(); insert(PlacedMedia.element(for: c, size: p.wrappedValue.size)) } } }
             }
         } label: { Label("Media", systemImage: "photo") }.fixedSize().help("Add a picture or video on the slide")
     }
@@ -303,11 +304,11 @@ struct EditorView: View {
             } label: { Label("Shape", systemImage: "square.on.circle") }
             Menu {
                 Button("Choose a file…") {
-                    if let path = pickFile(), let m = MediaRef.from(url: URL(fileURLWithPath: path)), m.kind != .audio { insert(PlacedMedia.element(for: m)) }
+                    if let path = pickFile(), let m = MediaRef.from(url: URL(fileURLWithPath: path)), m.kind != .audio { insert(PlacedMedia.element(for: m, size: p.wrappedValue.size)) }
                 }
                 let bin = store.show.media.filter { $0.kind == .image || $0.kind == .video }
                 if !bin.isEmpty {
-                    Section("From the media bin") { ForEach(bin) { m in Button(m.name) { var c = m; c.id = UUID(); insert(PlacedMedia.element(for: c)) } } }
+                    Section("From the media bin") { ForEach(bin) { m in Button(m.name) { var c = m; c.id = UUID(); insert(PlacedMedia.element(for: c, size: p.wrappedValue.size)) } } }
                 }
             } label: { Label("Picture or video", systemImage: "photo") }
         } label: { Label("Add", systemImage: "plus") }
@@ -555,7 +556,8 @@ struct EditorView: View {
                 let slideW = max(320, geo.size.width - pad * 2)
                 let slideH = min(slideW * 9 / 16, max(180, geo.size.height - stripH - panelsMin - pad * 3))
                 VStack(spacing: 0) {
-                    SlideCanvasEditor(slide: s, theme: theme, selection: $selection, previewStart: previewStart, snapping: snapping, guides: guides)
+                    SlideCanvasEditor(slide: s, theme: theme, selection: $selection, previewStart: previewStart, snapping: snapping, guides: guides,
+                                      size: p.wrappedValue.size)
                         .background(Color.black)
                         .clipShape(RoundedRectangle(cornerRadius: 6))
                         .frame(maxWidth: .infinity)
@@ -618,10 +620,11 @@ struct EditorView: View {
                                   undo: undo, redo: redo,
                                   previewBuild: hasBuild(s.wrappedValue) ? { previewStart = Date() } : nil,
                                   buildLabel: buildButtonLabel(s.wrappedValue),
-                                  showBuild: { if let id = buildTarget(s.wrappedValue) { selection = [id]; buildScroll += 1 } })
+                                  showBuild: { if let id = buildTarget(s.wrappedValue) { selection = [id]; buildScroll += 1 } },
+                                  size: p.wrappedValue.size)
                         .frame(maxWidth: 900)
                     SlideCanvasEditor(slide: s, theme: store.theme(for: p.wrappedValue), selection: $selection,
-                                      previewStart: previewStart, snapping: snapping, guides: guides)
+                                      previewStart: previewStart, snapping: snapping, guides: guides, size: p.wrappedValue.size)
                         .background(Color.black)
                         .clipShape(RoundedRectangle(cornerRadius: 6))
                         .frame(maxWidth: 900)
@@ -636,7 +639,7 @@ struct EditorView: View {
                                         onDelete: { s.wrappedValue.elements.removeAll { $0.id == id }; selection = [] },
                                         onEditMedia: { editingMedia = .element(id) },
                                         previewBuild: { previewStart = Date() },
-                                        whole: wholeBuild)
+                                        whole: wholeBuild, size: p.wrappedValue.size)
                             .frame(maxWidth: 900, alignment: .leading)
                     } else if selection.count > 1 {
                         Text("\(selection.count) objects selected. Use Align and Arrange above, or drag them together.")
@@ -728,6 +731,8 @@ struct ElementEditor: View {
     @Binding var element: SlideElement
     var onDelete: () -> Void
     var onEditMedia: () -> Void = {}
+    /// The presentation's slide size, for "Full screen".
+    var size: SlideSize = .standard
     var store = Store.shared
 
     var body: some View {
@@ -741,7 +746,7 @@ struct ElementEditor: View {
                 Spacer()
                 if element.kind == .media {
                     Button("Edit media…", action: onEditMedia).buttonStyle(.link).font(Brand.font(11))
-                    Button("Full screen") { element.box = Box(x: 0, y: 0, w: canvasSize.width, h: canvasSize.height) }.buttonStyle(.link).font(Brand.font(11))
+                    Button("Full screen") { element.box = Box(x: 0, y: 0, w: size.w, h: size.h) }.buttonStyle(.link).font(Brand.font(11))
                     if let m = element.media, element.media?.kind == .video {
                         Toggle("Loop", isOn: Binding(get: { m.endBehavior == .loop }, set: { v in
                             var a = m.adjust ?? MediaAdjust(); a.end = v ? .loop : .hold; element.media?.adjust = a; element.media?.loop = v
@@ -1017,14 +1022,15 @@ struct PresentationTransitionsButton: View {
 /// Pictures and videos placed on a slide.
 enum PlacedMedia {
     /// A box sized to the file's shape, centred, at most two thirds of the canvas.
-    @MainActor static func element(for m: MediaRef) -> SlideElement {
+    /// `size` is the slide it goes on: a presentation's own size, or the standard one for props and other canvases.
+    @MainActor static func element(for m: MediaRef, size: SlideSize = .standard) -> SlideElement {
         var aspect = 16.0 / 9.0
         if let img = Thumbnails.shared.image(for: m), img.size.height > 0 { aspect = img.size.width / img.size.height }
-        var w = canvasSize.width * 0.6, h = w / aspect
-        if h > canvasSize.height * 0.66 { h = canvasSize.height * 0.66; w = h * aspect }
+        var w = size.w * 0.6, h = w / aspect
+        if h > size.h * 0.66 { h = size.h * 0.66; w = h * aspect }
         var media = m
         if media.kind == .video { media.muted = true }
-        return SlideElement(kind: .media, box: Box(x: (canvasSize.width - w) / 2, y: (canvasSize.height - h) / 2, w: w, h: h), media: media)
+        return SlideElement(kind: .media, box: Box(x: (size.w - w) / 2, y: (size.h - h) / 2, w: w, h: h), media: media)
     }
 }
 

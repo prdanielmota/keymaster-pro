@@ -14,6 +14,8 @@ struct CanvasToolbar: View {
     /// The Build button: what it says (the selected box's build, or just Build) and what it does.
     var buildLabel: String? = nil
     var showBuild: (() -> Void)? = nil
+    /// The presentation's slide size, for the align tools and the slide's edges. The standard size for props.
+    var size: SlideSize = .standard
     var store = Store.shared
 
     var body: some View {
@@ -39,12 +41,12 @@ struct CanvasToolbar: View {
             } label: { Label("Shape", systemImage: "square.on.circle") }.fixedSize()
             Menu {
                 Button("Choose a file…") {
-                    if let path = pickFile(), let m = MediaRef.from(url: URL(fileURLWithPath: path)), m.kind != .audio { add(PlacedMedia.element(for: m)) }
+                    if let path = pickFile(), let m = MediaRef.from(url: URL(fileURLWithPath: path)), m.kind != .audio { add(PlacedMedia.element(for: m, size: size)) }
                 }
                 let bin = store.show.media.filter { $0.kind == .image || $0.kind == .video }
                 if !bin.isEmpty {
                     Section("From the media bin") {
-                        ForEach(bin) { m in Button(m.name) { var c = m; c.id = UUID(); add(PlacedMedia.element(for: c)) } }
+                        ForEach(bin) { m in Button(m.name) { var c = m; c.id = UUID(); add(PlacedMedia.element(for: c, size: size)) } }
                     }
                 }
             } label: { Label("Media", systemImage: "photo") }.fixedSize()
@@ -60,12 +62,12 @@ struct CanvasToolbar: View {
             Menu {
                 let one = selection.count == 1
                 Section(one ? "To the slide" : "To each other") {
-                    Button("Left edges") { Arrange.align(&slide.elements, ids: selection, to: .left) }
-                    Button("Centers across") { Arrange.align(&slide.elements, ids: selection, to: .hCenter) }
-                    Button("Right edges") { Arrange.align(&slide.elements, ids: selection, to: .right) }
-                    Button("Tops") { Arrange.align(&slide.elements, ids: selection, to: .top) }
-                    Button("Middles") { Arrange.align(&slide.elements, ids: selection, to: .vCenter) }
-                    Button("Bottoms") { Arrange.align(&slide.elements, ids: selection, to: .bottom) }
+                    Button("Left edges") { Arrange.align(&slide.elements, ids: selection, to: .left, canvas: size.cg) }
+                    Button("Centers across") { Arrange.align(&slide.elements, ids: selection, to: .hCenter, canvas: size.cg) }
+                    Button("Right edges") { Arrange.align(&slide.elements, ids: selection, to: .right, canvas: size.cg) }
+                    Button("Tops") { Arrange.align(&slide.elements, ids: selection, to: .top, canvas: size.cg) }
+                    Button("Middles") { Arrange.align(&slide.elements, ids: selection, to: .vCenter, canvas: size.cg) }
+                    Button("Bottoms") { Arrange.align(&slide.elements, ids: selection, to: .bottom, canvas: size.cg) }
                 }
                 Section("Space evenly") {
                     Button("Across") { Arrange.distribute(&slide.elements, ids: selection, across: true) }.disabled(selection.count < 3)
@@ -195,6 +197,8 @@ struct ObjectInspector: View {
     var previewBuild: () -> Void
     /// In the slide editor: what the whole presentation is called ("song") and its build controls.
     var whole: WholeBuild? = nil
+    /// The presentation's slide size: what "Fill the slide" and the theme's text box are measured against.
+    var size: SlideSize = .standard
     var store = Store.shared
     @State private var wordSelection = NSRange(location: 0, length: 0)
 
@@ -302,7 +306,7 @@ struct ObjectInspector: View {
         Text(element.media?.name ?? "").lineLimit(1).foregroundStyle(Signal.inkMuted)
         HStack {
             Button("Edit media…", action: onEditMedia)
-            Button("Fill the slide") { element.box = Box(x: 0, y: 0, w: canvasSize.width, h: canvasSize.height) }
+            Button("Fill the slide") { element.box = Box(x: 0, y: 0, w: size.w, h: size.h) }
             if let m = element.media, m.kind == .video {
                 Toggle("Loop", isOn: Binding(get: { m.endBehavior == .loop }, set: { v in
                     var a = m.adjust ?? MediaAdjust(); a.end = v ? .loop : .hold; element.media?.adjust = a; element.media?.loop = v
@@ -375,7 +379,10 @@ struct ObjectInspector: View {
         if element.kind == .text && element.box == .safe {
             HStack {
                 Text("In the theme's text box.").font(Signal.bodySm).foregroundStyle(Signal.inkMuted)
-                Button("Place it myself") { element.box = theme.textBox == .safe ? Box(x: 120, y: 90, w: 1680, h: 899) : theme.textBox }.buttonStyle(.link)
+                Button("Place it myself") {
+                    let b = theme.textBox(on: size)
+                    element.box = b == .safe ? Box(x: 120, y: 90, w: 1680, h: 899) : b
+                }.buttonStyle(.link)
             }
         } else {
             HStack {
