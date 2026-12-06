@@ -95,7 +95,7 @@ final class WindowFeed: NSObject, @unchecked Sendable, SCStreamOutput, SCStreamD
         old?.stopCapture { _ in }
         if !Self.permitted {
             CGRequestScreenCaptureAccess()
-            Live.shared.log("To show another app's window, turn on Churchfront Screens in System Settings, Privacy and Security, Screen and System Audio Recording, then quit and reopen Churchfront Screens.")
+            Live.shared.log("To show another app's window, turn on KeyMaster Pro in System Settings, Privacy and Security, Screen and System Audio Recording, then quit and reopen KeyMaster Pro.")
         }
         Task { await self.open(t, gen) }
     }
@@ -124,7 +124,7 @@ final class WindowFeed: NSObject, @unchecked Sendable, SCStreamOutput, SCStreamD
                 }
                 if !told {
                     told = true
-                    await MainActor.run { Live.shared.log("\(t.app) has no window open. Churchfront Screens shows it as soon as one opens.") }
+                    await MainActor.run { Live.shared.log("\(t.app) has no window open. KeyMaster Pro shows it as soon as one opens.") }
                 }
             } catch {
                 if !told {
@@ -173,7 +173,7 @@ final class WindowFeed: NSObject, @unchecked Sendable, SCStreamOutput, SCStreamD
         generation += 1
         let gen = generation
         lock.unlock()
-        Task { @MainActor in Live.shared.log("\(t.app)'s window closed. Churchfront Screens shows it again when it reopens.") }
+        Task { @MainActor in Live.shared.log("\(t.app)'s window closed. KeyMaster Pro shows it again when it reopens.") }
         Task { await self.open(t, gen) }
     }
 
@@ -217,10 +217,10 @@ struct WindowPickerSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Show an app's window").font(Signal.sans(17, .bold))
-            Text("Pick a window to add to the media bin. It plays like a camera: tap it, or drag it onto a slide. Open the app first; Churchfront Screens finds the window again each time the app opens.")
+            Text("Pick a window to add to the media bin. It plays like a camera: tap it, or drag it onto a slide. Open the app first; KeyMaster Pro finds the window again each time the app opens.")
                 .font(Signal.bodySm).foregroundStyle(Signal.inkMuted).fixedSize(horizontal: false, vertical: true)
             if let problem {
-                Notice(tone: .warning, title: "Churchfront Screens can't see other windows yet", text: problem)
+                Notice(tone: .warning, title: "KeyMaster Pro can't see other windows yet", text: problem)
                 PillButton(title: "Open Privacy settings") {
                     NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")!)
                 }
@@ -263,7 +263,7 @@ struct WindowPickerSheet: View {
     private func load() async {
         if !WindowFeed.permitted {
             CGRequestScreenCaptureAccess()
-            problem = "Turn on Churchfront Screens in System Settings, Privacy and Security, Screen and System Audio Recording. Then quit and reopen Churchfront Screens."
+            problem = "Turn on KeyMaster Pro in System Settings, Privacy and Security, Screen and System Audio Recording. Then quit and reopen KeyMaster Pro."
             loading = false
             return
         }

@@ -249,7 +249,7 @@ final class Broadcast {
     func startStreaming(key given: String? = nil) throws {
         guard !streaming else { return }
         guard let ff = Self.ffmpeg else {
-            throw Problem("Streaming needs ffmpeg on this Mac (brew install ffmpeg), or ffmpeg placed beside Churchfront Screens.")
+            throw Problem("Streaming needs ffmpeg on this Mac (brew install ffmpeg), or ffmpeg placed beside KeyMaster Pro.")
         }
         var urls: [String]
         if enabled {

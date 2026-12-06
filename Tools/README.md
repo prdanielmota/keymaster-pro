@@ -2,7 +2,7 @@
 
 | Script | What it does |
 |---|---|
-| `make_app.sh [debug\|release]` | Builds `Release/Churchfront Screens.app` (ad hoc signed). |
+| `make_app.sh [debug\|release]` | Builds `Release/KeyMaster Pro.app` (ad hoc signed). |
 | `build_release.sh` | Builds, signs and notarizes a release, and packages the Claude connector. |
 | `make_mcpb.sh` | Packages the Claude connector (`cuescreens-mcp`) as an `.mcpb` bundle. |
 | `release.entitlements` | Entitlements for the signed release. |

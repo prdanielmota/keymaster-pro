@@ -85,7 +85,7 @@ struct ByBadge: View {
             .foregroundStyle(ai ? Signal.accent : Signal.inkMuted)
             .padding(.horizontal, 6).frame(height: 18)
             .background(RoundedRectangle(cornerRadius: Signal.rXS).fill(ai ? Signal.accentSoft : Signal.surfaceRaised))
-            .help(ai ? "Claude set these up through the Churchfront Screens connector. Change anything; it becomes yours."
+            .help(ai ? "Claude set these up through the KeyMaster Pro connector. Change anything; it becomes yours."
                      : "Someone at this Mac set these up")
         }
     }

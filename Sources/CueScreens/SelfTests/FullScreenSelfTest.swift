@@ -19,7 +19,7 @@ enum FullScreenSelfTest {
             var names = ProcessInfo.processInfo.environment["CUESCREENS_FULLSCREENWINDOWS"]?
                 .split(separator: ",").map(String.init) ?? []
             if names.isEmpty {
-                names = Store.shared.show.screens.filter { $0.enabled && $0.output == .window }.map(\.name) + ["Churchfront Screens"]
+                names = Store.shared.show.screens.filter { $0.enabled && $0.output == .window }.map(\.name) + ["KeyMaster Pro"]
             }
             var r: [String: Any] = [:]
             for name in names {

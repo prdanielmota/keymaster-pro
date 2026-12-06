@@ -186,7 +186,7 @@ struct AudioBin: View {
         .fixedSize()
         .help(out.missing
               ? "\(out.chosenName) isn't connected, so the sound is playing through the Mac's default output. It moves back when the device returns."
-              : "Where Churchfront Screens sends its sound: music, slide audio and video sound. Dante Virtual Soundcard's channels 1 and 2 are left and right.")
+              : "Where KeyMaster Pro sends its sound: music, slide audio and video sound. Dante Virtual Soundcard's channels 1 and 2 are left and right.")
     }
 
     // MARK: What's here
@@ -368,7 +368,7 @@ struct AudioBin: View {
     private func linkFolder() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.allowsMultipleSelection = true
-        panel.prompt = "Show in Churchfront Screens"
+        panel.prompt = "Show in KeyMaster Pro"
         panel.message = "Its music and sounds show in the browser where they are. Nothing is copied."
         guard panel.runModal() == .OK else { return }
         for u in panel.urls where !store.show.mediaFolders.contains(where: { $0.path == u.path }) {

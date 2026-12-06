@@ -60,7 +60,7 @@ struct Sidebar: View {
                   ps.isEmpty ? nil : "Presentations move to the Trash and come out of any playlist they are in."]
                 .compactMap { $0 }.joined(separator: " "))
         }
-        .alert("Churchfront Screens", isPresented: Binding(get: { report != nil }, set: { if !$0 { report = nil } })) {
+        .alert("KeyMaster Pro", isPresented: Binding(get: { report != nil }, set: { if !$0 { report = nil } })) {
             Button("OK") { report = nil }
         } message: { Text(report ?? "") }
         .confirmationDialog("Delete \(deletingPresentation?.name ?? "this presentation")?",
@@ -220,7 +220,7 @@ struct Sidebar: View {
                     .help("Import ProPresenter, text, ChordPro or OpenLyrics files, pictures, PDFs and exported playlists")
                 Button { export(picks) } label: { Image(systemName: "square.and.arrow.up") }
                     .disabled(picks.isEmpty)
-                    .help("Export the selected playlists and presentations, with their media, to open in Churchfront Screens on another Mac")
+                    .help("Export the selected playlists and presentations, with their media, to open in KeyMaster Pro on another Mac")
                 Spacer()
                 Text("\(store.presentations.count)").font(Brand.font(11)).foregroundStyle(Brand.dim)
             }
@@ -440,9 +440,9 @@ struct Sidebar: View {
         guard !pls.isEmpty || !ps.isEmpty else { return }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [UTType(filenameExtension: LibraryBundle.fileExtension) ?? .zip]
-        panel.nameFieldStringValue = (pls.count + ps.count == 1 ? (pls.first?.name ?? ps.first?.name ?? "Churchfront Screens") : "Churchfront Screens export")
+        panel.nameFieldStringValue = (pls.count + ps.count == 1 ? (pls.first?.name ?? ps.first?.name ?? "KeyMaster Pro") : "KeyMaster Pro export")
             + "." + LibraryBundle.fileExtension
-        panel.message = "Open this file in Churchfront Screens on another Mac: drop it on the Library, or use Import."
+        panel.message = "Open this file in KeyMaster Pro on another Mac: drop it on the Library, or use Import."
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             let r = try LibraryBundle.export(playlists: pls, presentations: ps, to: url)

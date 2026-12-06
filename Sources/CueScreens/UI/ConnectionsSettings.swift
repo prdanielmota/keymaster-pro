@@ -22,7 +22,7 @@ struct ConnectionsSettings: View {
                     Button("Show the file") { revealConnector() }.buttonStyle(.link)
                 }
                 if let n = connectorNote { Text(n).font(.caption).foregroundStyle(.secondary) }
-                Text("Run Churchfront Screens from the Claude app on your own Claude account. Claude opens an install window; choose Install. Then ask Claude things like \"build Sunday's service\" and it works in Churchfront Screens. When Claude wants to delete something, Churchfront Screens asks you first.")
+                Text("Run KeyMaster Pro from the Claude app on your own Claude account. Claude opens an install window; choose Install. Then ask Claude things like \"build Sunday's service\" and it works in KeyMaster Pro. When Claude wants to delete something, KeyMaster Pro asks you first.")
                     .font(.caption).foregroundStyle(.secondary)
             } header: { Text("Claude") }
 
@@ -37,7 +37,7 @@ struct ConnectionsSettings: View {
                 } else {
                     ClaudeKeyCard { claudeKey = true }
                 }
-                Text("Optional. When Churchfront Tracks plays a song Churchfront Screens doesn't have, Churchfront Screens can write its slides from the song's audio. That uses a Claude API key, billed to the church's Anthropic account.")
+                Text("Optional. When Churchfront Tracks plays a song KeyMaster Pro doesn't have, KeyMaster Pro can write its slides from the song's audio. That uses a Claude API key, billed to the church's Anthropic account.")
                     .font(.caption).foregroundStyle(.secondary)
             } header: { Text("Slides from audio") }
 
@@ -239,7 +239,7 @@ struct ImageModelPicker: View {
               (resp as? HTTPURLResponse)?.statusCode == 200,
               let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let list = o["data"] as? [[String: Any]] else {
-            note = "Couldn't ask OpenAI for its image models just now. The one shown is what Churchfront Screens uses."
+            note = "Couldn't ask OpenAI for its image models just now. The one shown is what KeyMaster Pro uses."
             return
         }
         let ids = list.compactMap { $0["id"] as? String }.filter { $0.hasPrefix("gpt-image") || $0.hasPrefix("dall-e") }

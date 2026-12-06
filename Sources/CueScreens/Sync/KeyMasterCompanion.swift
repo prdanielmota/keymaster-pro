@@ -373,7 +373,7 @@ final class KeyMasterCompanion {
 
     // MARK: Between the app and the screens engine
 
-    private static let noteName = Notification.Name("com.churchfront.cuescreens.companion")
+    private static let noteName = Notification.Name("org.osmota.keymasterpro.companion")
 
     private enum Note: String { case hearts, token }
 

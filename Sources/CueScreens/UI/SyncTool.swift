@@ -175,7 +175,7 @@ struct GuideSection: View {
         VStack(alignment: .leading, spacing: 6) {
             Toggle("Follow the guide track", isOn: Binding(get: { c.guideEnabled }, set: { v in edit { $0.guideEnabled = v } }))
                 .toggleStyle(.switch).controlSize(.small).font(Signal.bodySm)
-                .help("For MultiTracks Playback, Prime, Ableton or any track app: route its guide (cue) output into this Mac. Churchfront Screens hears the section calls (\"Verse 2\", \"Chorus, two, three, four\") on this Mac and puts up each section of the open song.")
+                .help("For MultiTracks Playback, Prime, Ableton or any track app: route its guide (cue) output into this Mac. KeyMaster Pro hears the section calls (\"Verse 2\", \"Chorus, two, three, four\") on this Mac and puts up each section of the open song.")
             if c.guideEnabled {
                 // The input is set in Settings, Audio; here it's shown, with the way there.
                 HStack(spacing: 6) {
@@ -231,7 +231,7 @@ struct MIDISectionsSection: View {
         VStack(alignment: .leading, spacing: 6) {
             Toggle("Sections from MIDI", isOn: Binding(get: { c.midiSectionsEnabled }, set: { v in edit { $0.midiSectionsEnabled = v } }))
                 .toggleStyle(.switch).controlSize(.small).font(Signal.bodySm)
-                .help("A note or program change from the track app (MultiTracks Playback, Prime, Ableton) at each section puts up that section of the open song. Any MIDI source Churchfront Screens listens to; the IAC bus works on one Mac.")
+                .help("A note or program change from the track app (MultiTracks Playback, Prime, Ableton) at each section puts up that section of the open song. Any MIDI source KeyMaster Pro listens to; the IAC bus works on one Mac.")
             if c.midiSectionsEnabled {
                 HStack(spacing: 6) {
                     Text("Channel").font(Signal.sans(11)).foregroundStyle(Signal.inkMuted)
@@ -278,7 +278,7 @@ struct ProPresenterFollowSection: View {
     var store = Store.shared
     var follow = ProPresenterFollow.shared
 
-    static let about = "ProPresenter keeps the room; Churchfront Screens shows the same song and slide on its own outputs (a stream, a stage display) when this library has the song. ProPresenter is only read, through its published network API, never changed."
+    static let about = "ProPresenter keeps the room; KeyMaster Pro shows the same song and slide on its own outputs (a stream, a stage display) when this library has the song. ProPresenter is only read, through its published network API, never changed."
 
     private func edit(_ body: @escaping (inout ControlSettings) -> Void) {
         store.editShow { body(&$0.control) }

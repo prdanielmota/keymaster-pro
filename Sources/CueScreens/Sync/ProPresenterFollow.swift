@@ -66,7 +66,7 @@ final class ProPresenterFollow {
         }
         for u in tries {
             if let (d, _) = try? await get(u.appendingPathComponent("version")), let host = ProPresenterMirror.version(d),
-               host.contains("ProPresenter"), !host.contains("CueScreens"), !host.contains("Churchfront Screens") { return u }
+               host.contains("ProPresenter"), !host.contains("CueScreens"), !host.contains("KeyMaster Pro") { return u }
         }
         return nil
     }

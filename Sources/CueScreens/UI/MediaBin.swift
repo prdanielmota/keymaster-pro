@@ -612,7 +612,7 @@ struct MediaPane: View {
     private func linkFolder() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.allowsMultipleSelection = true
-        panel.prompt = "Show in Churchfront Screens"
+        panel.prompt = "Show in KeyMaster Pro"
         panel.message = "Its pictures, videos and sounds show in the browser where they are. Nothing is copied."
         guard panel.runModal() == .OK else { return }
         for u in panel.urls where !store.show.mediaFolders.contains(where: { $0.path == u.path }) {

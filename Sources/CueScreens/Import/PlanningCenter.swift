@@ -55,7 +55,7 @@ enum PlanningCenter {
         var req = URLRequest(url: url)
         req.timeoutInterval = 15
         req.setValue("Basic " + Data("\(id):\(secret)".utf8).base64EncodedString(), forHTTPHeaderField: "Authorization")
-        req.setValue("Churchfront Screens", forHTTPHeaderField: "User-Agent")
+        req.setValue("KeyMaster Pro", forHTTPHeaderField: "User-Agent")
         let (data, resp) = try await URLSession.shared.data(for: req)
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         if code == 401 { throw Problem(message: "Planning Center didn't accept the token. Check the application ID and secret.") }

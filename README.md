@@ -1,16 +1,19 @@
-# Churchfront Screens
-
-[![Build](https://github.com/Churchfront/churchfront-screens/actions/workflows/build.yml/badge.svg)](https://github.com/Churchfront/churchfront-screens/actions/workflows/build.yml)
+# KeyMaster Pro
 
 A native Mac presentation app for churches: lyrics, scripture, sermon slides, media and announcements across every
-screen in the room, the stage and the stream. It can be set up and run by talking to it through Claude.
+screen in the room, the stage and the stream.
 
-Made by [Churchfront](https://churchfront.com).
+KeyMaster Pro is a modified fork of [Churchfront Screens](https://github.com/Churchfront/churchfront-screens)
+(Apache 2.0, Copyright 2026 Churchfront LLC). It is not affiliated with or endorsed by Churchfront. What this fork
+changes:
 
-## Download
+- **Slide size per presentation:** any width and height, fitted whole into each screen.
+- **keyMaster companion on screen:** the audience's likes rise as hearts over the slides, with the live poll and an
+  approved question, from a keyMaster server.
+- **Name:** the app, its identifier (`org.osmota.keymasterpro`) and the Claude connector (`keymaster-pro`).
 
-The signed, notarized app is free with a Churchfront account: [churchfront.com/churchfront-screens](https://churchfront.com/churchfront-screens/).
-It runs on Macs with Apple silicon (M1 or later), macOS 14 or later. Building from source is below.
+The module and executable are still named `CueScreens`, and it works beside the other Churchfront apps as the
+original does.
 
 ## What it does
 
@@ -37,7 +40,7 @@ It runs on Macs with Apple silicon (M1 or later), macOS 14 or later. Building fr
 
 ```sh
 swift build                      # debug build, self-tests included
-Tools/make_app.sh release        # makes "Release/Churchfront Screens.app"
+Tools/make_app.sh release        # makes "Release/KeyMaster Pro.app"
 ```
 
 Blackmagic DeckLink output needs Blackmagic's Desktop Video SDK headers, which are not included. See
@@ -59,7 +62,7 @@ same Mac. It never talks to other computers.
 
 - **Claude desktop:** `Tools/make_mcpb.sh` builds `Connector/CueScreens.mcpb`. Open it to install the extension.
 - **Claude Code or another MCP client:** build it with `swift build -c release --product cuescreens-mcp` and add the
-  binary as a stdio server named `churchfront-screens`.
+  binary as a stdio server named `keymaster-pro`.
 
 Deleting, starting a stream, and anything that would make a macro or slide send to a new device or web address ask
 the operator in the app first.
@@ -73,7 +76,7 @@ All of these are off until the operator turns them on in Setup.
 - **MIDI note map:** notes on one channel select playlists and items, fire slides, clear layers and run macros, with
   the velocity as the number. The default numbers follow the layout in ProPresenter's published MIDI settings.
 - **Presentation API:** answers the documented requests of ProPresenter's published network API on a port of its own,
-  so playback and show apps built for that API can drive Churchfront Screens. It has no password, as that API has
+  so playback and show apps built for that API can drive KeyMaster Pro. It has no password, as that API has
   none: other computers reach it only when Setup > Network allows them.
 - **Follow ProPresenter:** reads ProPresenter's live slide through its published API (read only) and shows the same
   slide here, for a stream or stage output beside ProPresenter.
@@ -100,5 +103,5 @@ described in [SECURITY.md](SECURITY.md). Changes are listed in [CHANGELOG.md](CH
 ## License
 
 Apache 2.0. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE). ProPresenter is a registered trademark of Renewed Vision,
-LLC; Churchfront Screens is an independent project and is not affiliated with Renewed Vision. Other product names
+LLC; KeyMaster Pro is an independent project and is not affiliated with Renewed Vision. Other product names
 are trademarks of their owners and are used only to describe compatibility.

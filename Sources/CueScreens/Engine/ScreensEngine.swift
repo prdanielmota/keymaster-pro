@@ -173,14 +173,14 @@ final class ScreensEngine: NSObject, NSApplicationDelegate {
     private func openApp(reason: String) {
         let bundle = Bundle.main.bundleURL
         guard bundle.pathExtension == "app" else { engineLog("not in an app bundle; not reopening the app (\(reason))"); return }
-        engineLog("opening Churchfront Screens again: \(reason)")
+        engineLog("opening KeyMaster Pro again: \(reason)")
         let c = NSWorkspace.OpenConfiguration()
         c.createsNewApplicationInstance = true          // this process is CueScreens too; a plain open would only wake it
         c.activates = true
         // The same library and engine folder the app had (they came to the engine from it).
         c.environment = ProcessInfo.processInfo.environment.filter { $0.key.hasPrefix("CUESCREENS_") }
         NSWorkspace.shared.openApplication(at: bundle, configuration: c) { _, e in
-            if let e { engineLog("could not reopen Churchfront Screens: \(e.localizedDescription)") }
+            if let e { engineLog("could not reopen KeyMaster Pro: \(e.localizedDescription)") }
         }
     }
 

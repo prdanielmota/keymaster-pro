@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 
 extension UTType {
     /// A command dragged onto a slide.
-    static let cueScreensCommand = UTType(exportedAs: "com.churchfront.cuescreens.command")
+    static let cueScreensCommand = UTType(exportedAs: "org.osmota.keymasterpro.command")
 }
 
 /// Anything that can be dragged onto a slide: actions the slide fires

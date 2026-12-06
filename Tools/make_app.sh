@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Builds "Churchfront Screens.app" into ./Release. Usage: Tools/make_app.sh [debug|release]
+# Builds "KeyMaster Pro.app" into ./Release. Usage: Tools/make_app.sh [debug|release]
 # FAST=1 builds for this Mac only (about half the time), for trying changes; leave it off for a release.
 set -e
 cd "${0:A:h}/.."
@@ -17,12 +17,12 @@ else
   swift build
   BIN=.build/debug/CueScreens
 fi
-APP=${APP:-"Release/Churchfront Screens.app"}   # APP=... builds a second copy to try, leaving the one in use alone
+APP=${APP:-"Release/KeyMaster Pro.app"}   # APP=... builds a second copy to try, leaving the one in use alone
 # Replacing the app while it runs pulls its files out from under it: it crashes,
 # relaunches, and macOS asks for the keychain password again. Quit it first,
 # or FORCE=1 to replace it anyway. Show edits through the MCP never need a rebuild.
 if [[ -z "$FORCE" ]] && pgrep -f "${PWD}/$APP/Contents/MacOS/CueScreens" >/dev/null; then
-  echo "Churchfront Screens is running from $APP. Quit it first, or run with FORCE=1. (Build is done; only the app copy was skipped.)" >&2
+  echo "KeyMaster Pro is running from $APP. Quit it first, or run with FORCE=1. (Build is done; only the app copy was skipped.)" >&2
   exit 1
 fi
 rm -rf "$APP"

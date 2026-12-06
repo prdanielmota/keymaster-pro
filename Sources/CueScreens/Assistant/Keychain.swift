@@ -3,7 +3,7 @@ import Security
 
 /// API keys live in the login keychain, never in the library or show.json.
 enum Keychain {
-    private static let service = "com.churchfront.cuescreens"
+    private static let service = "org.osmota.keymasterpro"
 
     static func get(_ account: String) -> String? {
         if let s = read(account, service: service) { return s }

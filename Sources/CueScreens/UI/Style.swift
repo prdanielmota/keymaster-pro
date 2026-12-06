@@ -569,45 +569,6 @@ struct SignalSwitch: View {
     }
 }
 
-/// The CueScreens mark: the Churchfront icon's top piece (from the brand
-/// kit EPS) and a copy spun 180 degrees below it, the copy's upturned end
-/// level with the top piece's lower end. Same as Tools/make_logo.swift "twin".
-struct CueScreensMark: Shape {
-    enum Part { case whole, upper, lower }
-    var part: Part = .whole
-
-    static let cgPath: CGPath = {
-        let top = CGMutablePath()
-        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }
-        top.move(to: pt(452.738, 0.155932))
-        top.addLine(to: pt(424.208, 128.126))
-        top.addLine(to: pt(180.694, 128.126))
-        top.addCurve(to: pt(139.939, 145.041), control1: pt(164.8, 128.126), control2: pt(150.332, 134.648))
-        top.addCurve(to: pt(123.026, 185.797), control1: pt(129.343, 155.434), control2: pt(123.026, 169.901))
-        top.addCurve(to: pt(176.008, 243.263), control1: pt(123.026, 215.955), control2: pt(146.256, 240.815))
-        top.addLine(to: pt(149.517, 367.768))
-        top.addCurve(to: pt(0.148132, 185.797), control1: pt(64.3384, 351.06), control2: pt(0.148132, 275.865))
-        top.addCurve(to: pt(185.789, 0.155932), control1: pt(0.148132, 83.2961), control2: pt(83.2896, 0.155932))
-        top.closeSubpath()
-        var spin = CGAffineTransform(a: -1, b: 0, c: 0, d: -1, tx: 452.886, ty: 243.669 + 367.768)
-        let p = CGMutablePath()
-        p.addPath(top)
-        p.addPath(top.copy(using: &spin)!)
-        return p
-    }()
-    /// The two pieces on their own, in the same frame as the whole.
-    static let upperPath: CGPath = { var parts = cgPath.componentsSeparated(); return parts.removeFirst() }()
-    static let lowerPath: CGPath = { cgPath.componentsSeparated().last! }()
-
-    func path(in rect: CGRect) -> Path {
-        let box = Self.cgPath.boundingBoxOfPath
-        let scale = min(rect.width / box.maxX, rect.height / box.maxY)
-        let piece = part == .upper ? Self.upperPath : part == .lower ? Self.lowerPath : Self.cgPath
-        return Path(piece).applying(CGAffineTransform(scaleX: scale, y: scale)
-            .concatenating(CGAffineTransform(translationX: rect.midX - box.maxX * scale / 2, y: rect.midY - box.maxY * scale / 2)))
-    }
-}
-
 /// The S in two tones: Refresh above, the CueStack mark's middle blue below.
 /// The toolbar mark: CueScreens's, a screen showing a stack of cues on its stand (the Cue family artwork).
 /// Drawn from the app icon's shapes (Tools/make_icons.swift), in the artwork's units, fitted to the frame.

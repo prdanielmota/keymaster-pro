@@ -203,7 +203,7 @@ final class DeckLinkOutputs {
 
     private func open(_ k: Key, _ config: Config, name: String) {
         guard builtWithSDK else {
-            lastError = "\(name): DeckLink output is not built into this copy of Churchfront Screens. See Vendor/DeckLinkSDK/README.md."
+            lastError = "\(name): DeckLink output is not built into this copy of KeyMaster Pro. See Vendor/DeckLinkSDK/README.md."
             failed[k] = config
             return
         }

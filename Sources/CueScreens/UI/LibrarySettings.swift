@@ -30,7 +30,7 @@ struct LibrarySettings: View {
                     Button("Open Another Library…") { openLibrary() }
                     if LibraryLocation.isCustom { Button("Use \(LibraryLocation.defaultName)") { switchTo(nil, why: "use the library in \(LibraryLocation.defaultName)") } }
                 }
-                Text("Slides and settings live here. Pictures, videos and sounds stay where they are (your media folders) and are linked, so the library stays small. A library in a OneDrive or Dropbox folder is copied off this Mac too; open it on one Mac at a time (Churchfront Screens warns if another has it open).")
+                Text("Slides and settings live here. Pictures, videos and sounds stay where they are (your media folders) and are linked, so the library stays small. A library in a OneDrive or Dropbox folder is copied off this Mac too; open it on one Mac at a time (KeyMaster Pro warns if another has it open).")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
@@ -56,7 +56,7 @@ struct LibrarySettings: View {
                     }
                 }
                 if backups.entries.count > 10 { Text("\(backups.entries.count - 10) older in Finder.").font(.caption).foregroundStyle(.secondary) }
-                Text("Every day Churchfront Screens saves a copy of your slides and settings (not media), keeping the last \(Backups.keep). Restoring makes a backup of now first, and Edit > Undo takes it back. Screens keep their outputs.")
+                Text("Every day KeyMaster Pro saves a copy of your slides and settings (not media), keeping the last \(Backups.keep). Restoring makes a backup of now first, and Edit > Undo takes it back. Screens keep their outputs.")
                     .font(.caption).foregroundStyle(.secondary)
             } header: { Text("Backups") }
 
@@ -118,7 +118,7 @@ struct LibrarySettings: View {
     }
 
     private func moveLibrary() {
-        guard let folder = pickFolder("Choose where to keep your Churchfront Screens library") else { return }
+        guard let folder = pickFolder("Choose where to keep your KeyMaster Pro library") else { return }
         if LibraryLocation.isLibrary(folder) {
             return switchTo(folder, why: "open the library already in \(folder.lastPathComponent) (yours here isn't copied)")
         }
@@ -138,9 +138,9 @@ struct LibrarySettings: View {
     }
 
     private func openLibrary() {
-        guard let folder = pickFolder("Choose a folder with a Churchfront Screens library in it (or an empty folder for a new library)") else { return }
+        guard let folder = pickFolder("Choose a folder with a KeyMaster Pro library in it (or an empty folder for a new library)") else { return }
         // A library may be the folder itself or one inside it, under either name.
-        let inside = [LibraryLocation.folderName, LibraryLocation.earlierFolderName].map { folder.appendingPathComponent($0) }
+        let inside = ([LibraryLocation.folderName] + LibraryLocation.earlierFolderNames).map { folder.appendingPathComponent($0) }
         let target = LibraryLocation.isLibrary(folder) ? folder : (inside.first(where: LibraryLocation.isLibrary) ?? folder)
         switchTo(target, why: LibraryLocation.isLibrary(target) ? "open the library in \(target.path)" : "start a new library in \(target.path)")
     }
@@ -148,8 +148,8 @@ struct LibrarySettings: View {
     /// Saves the choice and relaunches; the screens engine is replaced when it has the old library.
     private func switchTo(_ url: URL?, why: String) {
         let a = NSAlert()
-        a.messageText = "Relaunch Churchfront Screens?"
-        a.informativeText = "Churchfront Screens will relaunch to \(why). The screens go dark for a moment."
+        a.messageText = "Relaunch KeyMaster Pro?"
+        a.informativeText = "KeyMaster Pro will relaunch to \(why). The screens go dark for a moment."
         a.addButton(withTitle: "Relaunch")
         a.addButton(withTitle: "Cancel")
         guard a.runModal() == .alertFirstButtonReturn else { return }

@@ -3,14 +3,14 @@ import Foundation
 // MARK: - Presentation API compatibility
 //
 // Playback and show apps can drive a presentation app over the network API that ProPresenter publishes
-// (renewedvision.com/propresenter/api, the OpenAPI document at openapi.propresenter.com). Churchfront Screens
+// (renewedvision.com/propresenter/api, the OpenAPI document at openapi.propresenter.com). KeyMaster Pro
 // answers a small set of those requests on its own port, so such an app can drive it with nothing changed on its
 // side: next and previous, triggering a slide or a group of a presentation (the active one, or one by its id),
 // focusing a presentation, macros, looks, clearing a layer, and the live slide's text. The request and answer
 // shapes come only from that public documentation; no ProPresenter code is used. Ids are this app's own
 // presentation, macro and look ids; names work where an id is expected.
 //
-// ProPresenter is a registered trademark of Renewed Vision, LLC. Churchfront Screens is not affiliated with,
+// ProPresenter is a registered trademark of Renewed Vision, LLC. KeyMaster Pro is not affiliated with,
 // endorsed by or sponsored by Renewed Vision.
 //
 // Safety: the published API has no password, so this is off in a new library and has its own port (50001 by
@@ -37,8 +37,8 @@ enum PresentationAPI {
         func ok() -> HTTPResponse { HTTPResponse(status: 204, contentType: "text/plain", body: Data()) }
 
         if path == "/version" {
-            return .json(["name": "Churchfront Screens", "platform": "mac", "os_version": ProcessInfo.processInfo.operatingSystemVersionString,
-                          "host_description": "Churchfront Screens", "api_version": "v1"])
+            return .json(["name": "KeyMaster Pro", "platform": "mac", "os_version": ProcessInfo.processInfo.operatingSystemVersionString,
+                          "host_description": "KeyMaster Pro", "api_version": "v1"])
         }
         guard parts.first == "v1", parts.count >= 2 else { return .error(404, "not found") }
         let rest = Array(parts.dropFirst())
@@ -138,7 +138,7 @@ enum PresentationAPI {
             return .json(store.show.looks.enumerated().map { i, l in ["id": ident(l.id, l.name, i)] as [String: Any] })
 
         case "libraries":
-            return .json([ident(libraryID, "Churchfront Screens Library", 0)])
+            return .json([ident(libraryID, "KeyMaster Pro Library", 0)])
         case "library":
             let items = store.presentations.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
             return .json(["update_type": "all", "items": items.enumerated().map { i, p in ident(p.id, p.name, i) }])

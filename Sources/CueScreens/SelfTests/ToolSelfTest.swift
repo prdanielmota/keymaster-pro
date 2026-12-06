@@ -26,7 +26,7 @@ enum ToolSelfTest {
             r["show"] = link.show
             @MainActor func name(_ id: UUID?) -> String { link.cues.first { $0.id == id }?.name ?? "-" }
             @MainActor func capture(_ n: String) {
-                guard let w = NSApp.windows.first(where: { $0.title == "Churchfront Screens" }), let v = w.contentView,
+                guard let w = NSApp.windows.first(where: { $0.title == "KeyMaster Pro" }), let v = w.contentView,
                       let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { return }
                 v.cacheDisplay(in: v.bounds, to: rep)
                 try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir).appendingPathComponent(n))
@@ -387,7 +387,7 @@ enum ToolSelfTest {
             if ProcessInfo.processInfo.environment["CUESCREENS_ARROWTEST"] != nil {
                 let live = Live.shared, ui = UIState.shared, store = Store.shared
                 try? await Task.sleep(nanoseconds: 1_500_000_000)
-                guard let w = NSApp.windows.first(where: { $0.title == "Churchfront Screens" }) else { out.append(["arrowtest": "no main window"]); return }
+                guard let w = NSApp.windows.first(where: { $0.title == "KeyMaster Pro" }) else { out.append(["arrowtest": "no main window"]); return }
                 w.makeKeyAndOrderFront(nil)
                 @MainActor func arrow(_ code: UInt16) -> Bool {
                     let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: w.windowNumber,
@@ -488,7 +488,7 @@ enum ToolSelfTest {
     static func snapshot(_ dir: URL) async {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let size = (ProcessInfo.processInfo.environment["CUESCREENS_SNAPSIZE"] ?? "1560x940").split(separator: "x").compactMap { Double($0) }
-        for w in NSApp.windows where w.title == "Churchfront Screens" && size.count == 2 {
+        for w in NSApp.windows where w.title == "KeyMaster Pro" && size.count == 2 {
             w.setContentSize(NSSize(width: size[0], height: size[1]))
         }
         try? await Task.sleep(nanoseconds: 1_500_000_000)
@@ -638,7 +638,7 @@ enum ToolSelfTest {
         if let p = store.presentations.first(where: { $0.kind == .message }) {
             await capture(SlideGrid(presentationID: p.id), CGSize(width: 1000, height: 520), "message-grid")
         }
-        for w in NSApp.windows where w.title == "Churchfront Screens" {
+        for w in NSApp.windows where w.title == "KeyMaster Pro" {
             guard let v = w.contentView, let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { continue }
             v.cacheDisplay(in: v.bounds, to: rep)
             try? rep.representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent("operator.png"))

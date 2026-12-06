@@ -99,7 +99,7 @@ void *ndi_recv_open(const char *source_name) {
     rc.color_format = 0;        // BGRX or BGRA
     rc.bandwidth = 100;         // highest
     rc.allow_video_fields = false;
-    rc.p_ndi_recv_name = "Churchfront Screens";
+    rc.p_ndi_recv_name = "KeyMaster Pro";
     return f_recv_create_v3(&rc);
 }
 

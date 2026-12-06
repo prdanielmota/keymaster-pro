@@ -9,7 +9,7 @@ enum RemotePage {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#121212">
-<title>Churchfront Screens Remote</title>
+<title>KeyMaster Pro Remote</title>
 <style>
 :root {
   --bg: #121212; --fg: #E6E7E8; --accent: #CAE7F9;

@@ -752,7 +752,7 @@ enum BugfixSelfTest {
         check("sec.guessResetOnSuccess", !PasswordGuard.isLockedOut("192.168.1.32"))
         PasswordGuard.reset()
         check("sec.remoteNoLocalStorage", !RemotePage.html.contains("localStorage.setItem"))
-        check("names.ndiPrefix", NDIOutputs.prefix == "Churchfront Screens ")
+        check("names.ndiPrefix", NDIOutputs.prefix == "KeyMaster Pro ")
         await releaseReviewGuards(check)
         store.editShow { $0.control = keep }
         NetAccess.update(store.show.control)

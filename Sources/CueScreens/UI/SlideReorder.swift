@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 
 extension UTType {
     /// A slide (or a song's section) dragged within the slide grid.
-    static let cueScreensSlide = UTType(exportedAs: "com.churchfront.cuescreens.slide")
+    static let cueScreensSlide = UTType(exportedAs: "org.osmota.keymasterpro.slide")
 }
 
 /// What is being dragged in the slide grid and where it would land. One drag at a

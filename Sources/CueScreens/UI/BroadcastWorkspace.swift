@@ -332,7 +332,7 @@ struct BroadcastSetupPage: View {
                 FieldRow("Audio") { Text("AAC, 160 kbps, stereo") }
                 FieldRow("Upload needed") { Text(uploadNeeded).font(Signal.mono(12)) }
                 if Broadcast.ffmpeg == nil {
-                    Notice(tone: .warning, title: "ffmpeg isn't on this Mac", text: "Streaming needs it: brew install ffmpeg, or place ffmpeg beside Churchfront Screens.")
+                    Notice(tone: .warning, title: "ffmpeg isn't on this Mac", text: "Streaming needs it: brew install ffmpeg, or place ffmpeg beside KeyMaster Pro.")
                 }
             }
         }

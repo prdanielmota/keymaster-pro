@@ -757,7 +757,7 @@ enum SidebarWidth {
     static func openNarrow() {
         // After the first layout and the first-launch window fit.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-            guard let w = NSApp.windows.first(where: { $0.title == "Churchfront Screens" }),
+            guard let w = NSApp.windows.first(where: { $0.title == "KeyMaster Pro" }),
                   let content = w.contentView, let split = splitView(in: content) else { return }
             let total = split.bounds.width, d = split.dividerThickness
             let left = max(minimum, sidebar)

@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 
 extension UTType {
     /// A song section dragged within the arrangement builder.
-    static let cueScreensSection = UTType(exportedAs: "com.churchfront.cuescreens.section")
+    static let cueScreensSection = UTType(exportedAs: "org.osmota.keymasterpro.section")
 }
 
 /// A section being dragged: from the palette (`from` nil) or from a place in

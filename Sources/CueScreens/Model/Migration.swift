@@ -1,14 +1,14 @@
 import Foundation
 
-/// Early development builds were named CueScreen. On the first launch as CueScreens (the module name Churchfront
-/// Screens still uses), the newest earlier library, recordings and
+/// Early development builds were named CueScreen. On the first launch as CueScreens (the module name KeyMaster
+/// Pro still uses), the newest earlier library, recordings and
 /// preferences are copied across: copied, never moved, so an earlier copy of the app still in use keeps working.
 /// Keychain entries come over one at a time, the first time each is read (`Keychain.get`). Nothing under an earlier
 /// name is changed or deleted.
 enum Migration {
     /// Newest first: the first one found on disk wins.
     static let oldNames = ["CueScreen"]
-    static let oldBundleIDs = ["com.churchfront.cuescreen"]
+    static let oldBundleIDs = ["com.churchfront.cuescreens", "com.churchfront.cuescreen"]
     private static let doneKey = "migratedToCueScreens"
 
     static func runOnce() {

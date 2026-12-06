@@ -16,7 +16,7 @@ enum BuildsSelfTest {
             var r: [String: Any] = [:]
             func check(_ name: String, _ ok: Bool) { r[name] = ok }
             let store = Store.shared, ui = UIState.shared
-            let window = NSApp.windows.first { $0.title == "Churchfront Screens" }
+            let window = NSApp.windows.first { $0.title == "KeyMaster Pro" }
             func shot(_ name: String) async {
                 try? await Task.sleep(nanoseconds: 1_200_000_000)
                 guard let v = window?.contentView, let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { return }

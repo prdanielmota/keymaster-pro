@@ -146,7 +146,7 @@ struct MixerPanel: View {
                         Strip(name: "Main", device: outputMenu, levels: deck.mainMuted ? (-80, -80) : deck.levels,
                               fader: Binding(get: { deck.master }, set: { deck.master = $0 }),
                               muted: Binding(get: { deck.mainMuted }, set: { deck.mainMuted = $0 }),
-                              help: "Everything Churchfront Screens sends, on its way to the output device.", main: true)
+                              help: "Everything KeyMaster Pro sends, on its way to the output device.", main: true)
                     }
                 }
             }
@@ -192,7 +192,7 @@ struct MixerPanel: View {
             }
         } label: { label(outputName) }
         .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
-        .help("Where Churchfront Screens sends its sound"))
+        .help("Where KeyMaster Pro sends its sound"))
     }
 
     /// The singer's input and channel, as a label.

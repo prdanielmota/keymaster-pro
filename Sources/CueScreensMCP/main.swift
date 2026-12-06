@@ -1,4 +1,4 @@
-// cuescreens-mcp: the Claude connector for Churchfront Screens (named "churchfront-screens" in Claude).
+// cuescreens-mcp: the Claude connector for KeyMaster Pro (named "keymaster-pro" in Claude).
 //
 // The Claude app starts this over stdio (MCP, newline-delimited JSON-RPC 2.0).
 // It forwards every tool call to the running CueScreens through the
@@ -8,7 +8,7 @@ import Foundation
 import AppKit
 
 let supportedVersions = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
-let bundleID = "com.churchfront.cuescreens"
+let bundleID = "org.osmota.keymasterpro"
 
 func log(_ s: String) { FileHandle.standardError.write(Data("cuescreens-mcp: \(s)\n".utf8)) }
 
@@ -45,7 +45,7 @@ struct Bridge {
     /// The bridge, opening CueScreens and waiting for it when needed.
     static func connect() -> Bridge? {
         if let b = read(), b.ping() { return b }
-        log("opening Churchfront Screens")
+        log("opening KeyMaster Pro")
         if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
             let cfg = NSWorkspace.OpenConfiguration()
             cfg.activates = false
@@ -53,7 +53,7 @@ struct Bridge {
             NSWorkspace.shared.openApplication(at: url, configuration: cfg) { _, _ in sem.signal() }
             _ = sem.wait(timeout: .now() + 10)
         } else {
-            log("Churchfront Screens is not installed")
+            log("KeyMaster Pro is not installed")
             return nil
         }
         for _ in 0..<40 {
@@ -110,7 +110,7 @@ func live() -> Bridge? {
     return bridge
 }
 
-let unavailable = "Churchfront Screens is not running and could not be opened on this Mac. Open Churchfront Screens, then try again."
+let unavailable = "KeyMaster Pro is not running and could not be opened on this Mac. Open KeyMaster Pro, then try again."
 
 // MARK: The loop
 
@@ -127,7 +127,7 @@ while let line = readLine(strippingNewline: true) {
         var result: [String: Any] = [
             "protocolVersion": version,
             "capabilities": ["tools": ["listChanged": false]],
-            "serverInfo": ["name": "churchfront-screens", "version": "0.1.0"],
+            "serverInfo": ["name": "keymaster-pro", "version": "0.1.0"],
         ]
         if let b = live(), let list = try? b.request(["op": "list"]), let ins = list["instructions"] as? String {
             result["instructions"] = ins
@@ -151,7 +151,7 @@ while let line = readLine(strippingNewline: true) {
             let r = try b.request(["op": "call", "name": name, "input": args])
             reply(id, ["content": [["type": "text", "text": r["text"] as? String ?? ""]], "isError": r["isError"] as? Bool ?? false])
         } catch {
-            reply(id, ["content": [["type": "text", "text": "Churchfront Screens did not answer: \(error.localizedDescription)"]], "isError": true])
+            reply(id, ["content": [["type": "text", "text": "KeyMaster Pro did not answer: \(error.localizedDescription)"]], "isError": true])
         }
     case "resources/list": reply(id, ["resources": []])
     case "prompts/list": reply(id, ["prompts": []])

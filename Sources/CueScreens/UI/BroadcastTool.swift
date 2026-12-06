@@ -93,7 +93,7 @@ enum BroadcastTools {
         "name": "broadcast", "eager_input_streaming": true,
         "description": """
             Record or stream a screen (the Stream screen unless another is named). status; record_start and record_stop \
-            (a .mov in Movies/Churchfront Screens); stream_start and stream_stop (YouTube, Facebook or a custom RTMP address, \
+            (a .mov in Movies/KeyMaster Pro); stream_start and stream_stop (YouTube, Facebook or a custom RTMP address, \
             with the stream key saved in Settings or the Record tab). Going live ends only when stream_stop is called. \
             Start a stream only when the operator asks to go live.
             """,

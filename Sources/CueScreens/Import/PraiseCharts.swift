@@ -9,7 +9,7 @@ import Network
 /// already in the library).
 ///
 /// Signs in with OAuth 1.0a: Churchfront's consumer key and secret (in the
-/// keychain), then the church approves Churchfront Screens once on
+/// keychain), then the church approves KeyMaster Pro once on
 /// praisecharts.com in the browser. The access token is kept in the keychain.
 /// Lyrics come with every search result; the ChordPro chart downloads only for
 /// songs the church owns.
@@ -87,7 +87,7 @@ enum PraiseCharts {
         req.setValue(try authorization(method: method, url: url, query: query, extra: extra, token: token, tokenSecret: tokenSecret),
                      forHTTPHeaderField: "Authorization")
         req.setValue("application/json", forHTTPHeaderField: "Accept")
-        req.setValue("Churchfront Screens", forHTTPHeaderField: "User-Agent")
+        req.setValue("KeyMaster Pro", forHTTPHeaderField: "User-Agent")
         if method == "POST" { req.httpBody = Data() }
         let (data, resp) = try await URLSession.shared.data(for: req)
         let http = resp as? HTTPURLResponse
@@ -398,7 +398,7 @@ final class OneShotCallback: @unchecked Sendable {
             var q: [String: String] = [:]
             for i in items { q[i.name] = i.value ?? "" }
             let ok = path.hasPrefix("/praisecharts/callback") && q["oauth_token"] != nil
-            let body = ok ? "<html><body style=\"font-family:-apple-system;padding:40px\"><h2>PraiseCharts is linked to Churchfront Screens.</h2><p>You can close this tab.</p></body></html>"
+            let body = ok ? "<html><body style=\"font-family:-apple-system;padding:40px\"><h2>PraiseCharts is linked to KeyMaster Pro.</h2><p>You can close this tab.</p></body></html>"
                           : "<html><body>Not found</body></html>"
             let resp = "HTTP/1.1 \(ok ? "200 OK" : "404 Not Found")\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n\(body)"
             c.send(content: Data(resp.utf8), completion: .contentProcessed { _ in c.cancel() })

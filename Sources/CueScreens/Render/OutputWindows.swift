@@ -121,7 +121,7 @@ final class OutputWindows {
 
     /// The display the operator window is on.
     static var operatorDisplay: DisplayInfo? {
-        guard let main = NSApp.windows.first(where: { $0.title == "Churchfront Screens" && $0.isVisible }),
+        guard let main = NSApp.windows.first(where: { $0.title == "KeyMaster Pro" && $0.isVisible }),
               let s = main.screen else { return DisplayInfo.all().first { $0.isMain } }
         return DisplayInfo.all().first { DisplayInfo.screen(for: $0) == s }
     }
@@ -241,7 +241,7 @@ final class OutputWindows {
         }
         // On a one-display Mac the operator window stays on top when the app opens, so the playlist and previews
         // are never hidden under the outputs. Reopen Output Windows brings them to the front.
-        if !front, let main = NSApp.windows.first(where: { $0.title == "Churchfront Screens" && $0.isVisible }) {
+        if !front, let main = NSApp.windows.first(where: { $0.title == "KeyMaster Pro" && $0.isVisible }) {
             w.order(.below, relativeTo: main.windowNumber)
         } else {
             w.orderFront(nil)

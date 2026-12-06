@@ -300,7 +300,7 @@ struct ScreenSetupView: View {
             }
             if !deckLink.builtWithSDK {
                 Notice(tone: .neutral, title: "Blackmagic output is not set up on this Mac",
-                       text: "Install Blackmagic Desktop Video, and build Churchfront Screens with the Desktop Video SDK (see Vendor/DeckLinkSDK/README.md). Then DeckLink and UltraStudio outputs appear here.")
+                       text: "Install Blackmagic Desktop Video, and build KeyMaster Pro with the Desktop Video SDK (see Vendor/DeckLinkSDK/README.md). Then DeckLink and UltraStudio outputs appear here.")
             } else if deckLink.devices.isEmpty {
                 Notice(tone: .neutral, title: "No Blackmagic devices found",
                        text: "Connect a DeckLink or UltraStudio and make sure Desktop Video sees it. " + (deckLink.lastError ?? ""))
@@ -413,7 +413,7 @@ struct ScreenSetupView: View {
         if d.id == OutputWindows.operatorDisplay?.id {
             let a = NSAlert()
             a.messageText = "Use the screen you're working on?"
-            a.informativeText = "\(d.name) is where Churchfront Screens is open. The output will cover it. Press Command 1 at any time to hide every output."
+            a.informativeText = "\(d.name) is where KeyMaster Pro is open. The output will cover it. Press Command 1 at any time to hide every output."
             a.addButton(withTitle: "Use this display")
             a.addButton(withTitle: "Cancel")
             guard a.runModal() == .alertFirstButtonReturn else { return }

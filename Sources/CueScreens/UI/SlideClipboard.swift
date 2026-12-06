@@ -7,7 +7,7 @@ import SwiftUI
 /// one per blank-line-separated block.
 @MainActor
 enum SlideClipboard {
-    static let type = NSPasteboard.PasteboardType("com.churchfront.cuescreens.slides")
+    static let type = NSPasteboard.PasteboardType("org.osmota.keymasterpro.slides")
 
     /// Where a slide sits in its presentation's groups.
     static func locate(_ slideID: UUID, in p: Presentation) -> (group: Int, slide: Int)? {

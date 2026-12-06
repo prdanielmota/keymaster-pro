@@ -1,4 +1,4 @@
-// The Churchfront Screens mark: an S drawn in the Churchfront icon's language.
+// The KeyMaster Pro mark: an S drawn in the Churchfront icon's language.
 // Same proportions as the CF icon's top piece: outer radius 220, band 150,
 // inner counter 70, terminals cut on the brand's 12 degree slant.
 // Usage: swift Tools/make_logo.swift <out dir>
