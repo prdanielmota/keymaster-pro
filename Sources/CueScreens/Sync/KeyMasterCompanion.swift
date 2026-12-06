@@ -27,6 +27,17 @@ struct CompanionSettings: Codable, Hashable {
     var hearts = true
     var poll = true
     var comments = true
+    /// True when this Mac serves the audience page itself (`AudienceHost`), with no keyMaster server.
+    var builtIn = false
+    /// The port the audience page is served on. Nothing but the audience page answers there.
+    var port = 57180
+    /// Phones on the same network may open the page straight from this Mac. Off, only this Mac reaches it
+    /// (and a tunnel running on it).
+    var lan = false
+    /// The page's public address, when a tunnel points at the port: what the QR code shows.
+    var publicAddress = ""
+    /// The heading on the phones.
+    var title = ""
 
     init() {}
     init(from decoder: Decoder) throws {
@@ -39,6 +50,11 @@ struct CompanionSettings: Codable, Hashable {
         hearts = (try? c.decode(Bool.self, forKey: .hearts)) ?? d.hearts
         poll = (try? c.decode(Bool.self, forKey: .poll)) ?? d.poll
         comments = (try? c.decode(Bool.self, forKey: .comments)) ?? d.comments
+        builtIn = (try? c.decode(Bool.self, forKey: .builtIn)) ?? d.builtIn
+        port = (try? c.decode(Int.self, forKey: .port)) ?? d.port
+        lan = (try? c.decode(Bool.self, forKey: .lan)) ?? d.lan
+        publicAddress = (try? c.decode(String.self, forKey: .publicAddress)) ?? d.publicAddress
+        title = (try? c.decode(String.self, forKey: .title)) ?? d.title
     }
 
     /// The room as the server takes it: blank is its default room.
@@ -163,11 +179,13 @@ final class KeyMasterCompanion {
     /// Connects, reconnects or stops to match the settings. Safe to call on every edit.
     func apply() {
         let s = settings
-        let sig = s.enabled ? "\(s.server)|\(s.roomID)|\(tokenVersion)" : nil
+        let sig = !s.enabled ? nil : s.builtIn ? "this Mac" : "\(s.server)|\(s.roomID)|\(tokenVersion)"
         guard sig != runningWith else { return }
         disconnect()
         runningWith = sig
         guard sig != nil else { status = "Off"; return }
+        // This Mac's own audience server hands its messages over with `deliver`: there is nothing to connect to.
+        if s.builtIn { status = "Served by this Mac"; return }
         retryDelay = 1
         connect()
     }
@@ -375,18 +393,29 @@ final class KeyMasterCompanion {
 
     private static let noteName = Notification.Name("org.osmota.keymasterpro.companion")
 
-    private enum Note: String { case hearts, token }
+    private enum Note: String { case hearts, token, message }
+
+    /// A message from this Mac's own audience server, in the same form a keyMaster server sends: drawn here
+    /// and passed to the screens engine, which has no server of its own.
+    func deliver(_ message: [String: Any]) {
+        guard let d = try? JSONSerialization.data(withJSONObject: message), let text = String(data: d, encoding: .utf8) else { return }
+        handle(text)
+        tell(.message, text)
+    }
 
     /// Tells the other process on this library (the app tells the engine, and the other way).
-    private func tell(_ n: Note) {
-        let object = "\(Store.shared.root.path)\n\(getpid())\n\(n.rawValue)"
+    private func tell(_ n: Note, _ payload: String = "") {
+        let object = "\(Store.shared.root.path)\n\(getpid())\n\(n.rawValue)" + (payload.isEmpty ? "" : "\n" + payload)
         DistributedNotificationCenter.default().postNotificationName(Self.noteName, object: object, userInfo: nil, deliverImmediately: true)
     }
 
     private func heard(_ object: String?) {
         let parts = (object ?? "").components(separatedBy: "\n")
-        guard parts.count == 3, parts[0] == Store.shared.root.path, parts[1] != String(getpid()), let n = Note(rawValue: parts[2]) else { return }
+        guard parts.count >= 3, parts[0] == Store.shared.root.path, parts[1] != String(getpid()), let n = Note(rawValue: parts[2]) else { return }
         switch n {
+        case .message:
+            // Only while this library is set to serve the audience itself.
+            if settings.enabled && settings.builtIn { handle(parts.dropFirst(3).joined(separator: "\n")) }
         case .hearts: burst()
         case .token: tokenVersion += 1; apply()
         }

@@ -6,6 +6,12 @@ All notable changes to Churchfront Screens are recorded here. The format follows
 ## Unreleased
 
 ### Added
+- The audience page served by this Mac: with "This Mac" as the companion's source, the app itself serves
+  the page the room opens on its phones (a heart, the open poll, a box for a question), on a port of its own
+  that answers nothing else. The Audience window (Window menu, Shift-Command-U) has the QR code, the poll to
+  open and the questions that came in; a question goes on a screen only when the operator shows it. Each
+  phone is held to a pace. Reachable only from this Mac (which is what a tunnel needs) unless it is opened
+  to the local network; a public address, when set, is what the QR code shows.
 - Song sheets with the chords on a line above the words (the usual form in Brazil): pasted into "New song
   from lyrics", imported as a .txt file, or added as a chord chart to a song, the chords land on the right
   syllables and show on the stage display. Tablature, capo notes and chord-only lines are left out; "Tom: G"

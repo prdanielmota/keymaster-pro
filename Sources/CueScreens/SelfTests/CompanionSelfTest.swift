@@ -1,6 +1,7 @@
 // Development self-tests: compiled into debug builds only, never into a release.
 #if DEBUG
 import Foundation
+import Network
 import AppKit
 import SwiftUI
 
@@ -175,6 +176,124 @@ enum CompanionSelfTest {
                 check("server: a question arrived", await wait(10) { companion.comment != nil && companion.comment?.id != 12 })
                 r["server poll"] = companion.poll.map { "\($0.question) \($0.options) \($0.counts)" } ?? ""
                 r["server question"] = companion.comment.map { "\($0.name): \($0.message)" } ?? ""
+            }
+
+            // The audience page this Mac serves itself.
+            do {
+                let room = AudienceRoom.shared
+                check("own page: off in a new library", !CompanionSettings().builtIn && !CompanionSettings().lan && CompanionSettings().port == 57180)
+                if let old = try? JSONDecoder().decode(CompanionSettings.self, from: Data(#"{"enabled":true,"server":"x.example.org"}"#.utf8)) {
+                    check("own page: an older library keeps its server", old.enabled && !old.builtIn && !old.lan && old.publicAddress.isEmpty)
+                } else { check("own page: an older library keeps its server", false) }
+
+                var own = CompanionSettings(); own.enabled = true; own.builtIn = true; own.port = 57931; own.title = "Sunday"
+                store.editShow { $0.control.companion = own }
+                companion.apply(); AudienceHost.shared.apply()
+                check("own page: nothing to connect to", companion.status == "Served by this Mac" && !companion.connected)
+
+                let t0 = Date(timeIntervalSince1970: 2_000_000)
+                @MainActor func ask(_ method: String, _ path: String, _ body: [String: Any]? = nil, query: [String: String] = [:],
+                         peer: String = "192.168.1.50", headers: [String: String] = [:], at: Date = t0) -> (status: Int, json: [String: Any], text: String) {
+                    var req = HTTPRequest(method: method, path: path, query: query, headers: headers,
+                                          body: body.flatMap { try? JSONSerialization.data(withJSONObject: $0) } ?? Data())
+                    req.peer = peer
+                    let resp = room.respond(req, at: at)
+                    return (resp.status, (try? JSONSerialization.jsonObject(with: resp.body)) as? [String: Any] ?? [:], String(decoding: resp.body, as: UTF8.self))
+                }
+                let phoneA = "aaaaaaaa-0001", phoneB = "bbbbbbbb-0002"
+
+                let page = ask("GET", "/")
+                check("own page: the page is served", page.status == 200 && page.text.lowercased().hasPrefix("<!doctype html>"))
+                check("own page: the page loads nothing from outside", !page.text.contains("http://") && !page.text.contains("https://") && !page.text.contains("innerHTML"))
+                let st = ask("GET", "/state", query: ["d": phoneA])
+                check("own page: state with no poll", st.status == 200 && st.json["title"] as? String == "Sunday" && st.json["poll"] is NSNull && st.json["hearts"] as? Bool == true)
+                check("own page: no control behind it", ask("GET", "/api/status").status == 404 && ask("POST", "/api/command", ["c": "next"]).status == 404
+                      && ask("GET", "/api/presentations").status == 404 && ask("GET", "/remote").status == 404)
+
+                // Likes.
+                var before = companion.likes
+                check("own page: a like is a heart", ask("POST", "/like", ["d": phoneA]).status == 200 && companion.likes == before + 1)
+                check("own page: a like needs a device", ask("POST", "/like", [:]).status == 400 && ask("POST", "/like", ["d": "x"]).status == 400
+                      && ask("POST", "/like", ["d": "<script>alert(1)</script>"]).status == 400)
+                before = companion.likes
+                let burst = (0..<40).map { _ in ask("POST", "/like", ["d": phoneB]).status }
+                check("own page: one phone is held to a pace", burst.contains(429) && companion.likes - before <= 8 && companion.likes > before)
+                check("own page: the pace recovers", ask("POST", "/like", ["d": phoneB], at: t0.addingTimeInterval(5)).status == 200)
+                store.editShow { $0.control.companion.hearts = false }
+                check("own page: hearts off refuses a like", ask("POST", "/like", ["d": phoneA], at: t0.addingTimeInterval(9)).status == 403)
+                store.editShow { $0.control.companion.hearts = true }
+
+                // A poll.
+                check("own page: a poll needs two options", !room.openPoll(question: "Which?", options: ["Only one", " "]) && room.poll == nil)
+                check("own page: a poll opens", room.openPoll(question: "Which  day?", options: ["Saturday", "", "Sunday"]) && room.poll?.options == ["Saturday", "Sunday"])
+                check("own page: the screens get the poll", companion.poll?.question == "Which day?" && companion.poll?.options == ["Saturday", "Sunday"] && companion.poll?.total == 0)
+                let pid = room.poll?.id ?? -1
+                let open = ask("GET", "/state", query: ["d": phoneA]).json["poll"] as? [String: Any]
+                check("own page: the phones get the poll", open?["question"] as? String == "Which day?" && (open?["mine"] as? NSNumber)?.intValue == -1)
+                check("own page: a vote counts", ask("POST", "/vote", ["d": phoneA, "poll": pid, "option": 0]).status == 200 && room.poll?.counts == [1, 0] && companion.poll?.counts == [1, 0])
+                check("own page: a second vote moves the first", ask("POST", "/vote", ["d": phoneA, "poll": pid, "option": 1]).status == 200 && room.poll?.counts == [0, 1])
+                check("own page: another phone adds one", ask("POST", "/vote", ["d": phoneB, "poll": pid, "option": 1]).status == 200 && companion.poll?.counts == [0, 2])
+                let mine = ask("GET", "/state", query: ["d": phoneA]).json["poll"] as? [String: Any]
+                check("own page: a phone sees its own vote", (mine?["mine"] as? NSNumber)?.intValue == 1)
+                check("own page: a vote for nothing is refused", ask("POST", "/vote", ["d": phoneA, "poll": pid + 7, "option": 0]).status == 404
+                      && ask("POST", "/vote", ["d": phoneA, "poll": pid, "option": 9]).status == 404 && room.poll?.counts == [0, 2])
+                room.closePoll()
+                check("own page: closing takes it off the screens", room.poll == nil && companion.poll == nil
+                      && ask("GET", "/state", query: ["d": phoneA]).json["poll"] is NSNull
+                      && ask("POST", "/vote", ["d": phoneA, "poll": pid, "option": 0], at: t0.addingTimeInterval(20)).status == 404)
+
+                // Questions.
+                let shownBefore = companion.comment
+                let long = String(repeating: "word ", count: 200)
+                check("own page: a question waits", ask("POST", "/question", ["d": phoneA, "name": " Ana\n Maria ", "message": "First\nline\u{07}  and second"]).status == 200
+                      && room.questions.count == 1 && room.questions.first?.message == "First line and second" && room.questions.first?.name == "Ana Maria"
+                      && companion.comment == shownBefore)
+                check("own page: a long question is cut", ask("POST", "/question", ["d": phoneA, "message": long]).status == 200 && (room.questions.last?.message.count ?? 999) <= AudienceRoom.maxQuestion)
+                check("own page: questions are paced", ask("POST", "/question", ["d": phoneA, "message": "A third"]).status == 429 && room.questions.count == 2)
+                check("own page: an empty question is refused", ask("POST", "/question", ["d": phoneB, "message": "  \n "]).status == 400)
+                if let q = room.questions.first {
+                    room.show(q.id)
+                    check("own page: the operator shows a question", companion.comment?.message == "First line and second" && companion.comment?.name == "Ana Maria" && room.questions.first?.shown == true)
+                    room.dismiss(q.id)
+                    check("own page: a question is dismissed", room.questions.count == 1)
+                } else { check("own page: the operator shows a question", false) }
+
+                // Who is asking, and who may connect.
+                var viaTunnel = HTTPRequest(method: "POST", path: "/like", query: [:], headers: ["cf-connecting-ip": "203.0.113.9"], body: Data())
+                viaTunnel.peer = "127.0.0.1"
+                var forged = viaTunnel; forged.peer = "192.168.1.77"
+                check("own page: a tunnel names the phone", AudienceRoom.address(viaTunnel) == "203.0.113.9" && AudienceRoom.address(forged) == "192.168.1.77")
+                let listener = AudienceServer()
+                let phone = NWEndpoint.hostPort(host: "192.168.1.50", port: 50000), here = NWEndpoint.hostPort(host: "127.0.0.1", port: 50000)
+                AudienceServer.allowLAN(false)
+                check("own page: closed to the network unless opened", listener.allows(here) && !listener.allows(phone))
+                AudienceServer.allowLAN(true)
+                check("own page: open to the network when asked", listener.allows(phone))
+                AudienceServer.allowLAN(false)
+
+                var l = own
+                check("own page: no address for the room by default", AudienceHost.link(l, localAddress: "192.168.1.20") == nil)
+                l.lan = true
+                check("own page: this Mac's address on the network", AudienceHost.link(l, localAddress: "192.168.1.20") == "http://192.168.1.20:57931/")
+                l.publicAddress = "companion.example.org"
+                check("own page: the public address wins", AudienceHost.link(l, localAddress: "192.168.1.20") == "https://companion.example.org")
+                check("own page: a code for the room", AudiencePanel.qr("https://companion.example.org") != nil)
+
+                // The real listener, from this Mac.
+                for _ in 0..<60 where !room.status.hasPrefix("Listening") { try? await Task.sleep(nanoseconds: 100_000_000) }
+                check("own page: listening", room.status.hasPrefix("Listening"))
+                r["own page status"] = room.status
+                var got = false
+                if let (d, resp) = try? await URLSession.shared.data(from: URL(string: "http://127.0.0.1:57931/state?d=\(phoneA)")!),
+                   (resp as? HTTPURLResponse)?.statusCode == 200,
+                   let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] { got = j["title"] as? String == "Sunday" }
+                check("own page: answers a real request", got)
+                var post = URLRequest(url: URL(string: "http://127.0.0.1:57931/like")!)
+                post.httpMethod = "POST"
+                post.httpBody = try? JSONSerialization.data(withJSONObject: ["d": "cccccccc-0003"])
+                before = companion.likes
+                let liked = ((try? await URLSession.shared.data(for: post))?.1 as? HTTPURLResponse)?.statusCode == 200
+                check("own page: a real like is a heart", liked && companion.likes == before + 1)
             }
 
             store.editShow { $0.control.companion = CompanionSettings() }

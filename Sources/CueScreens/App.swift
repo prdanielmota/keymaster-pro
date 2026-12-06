@@ -45,6 +45,12 @@ struct CueScreensApp: App {
         .defaultSize(width: 1320, height: 860)
 
         // Help > CueScreens Help (the item only said help isn't available).
+        Window("Audience", id: "audience") {
+            AudiencePanel()
+                .preferredColorScheme(.dark)
+                .frame(minWidth: 860, minHeight: 520)
+        }
+
         Window("KeyMaster Pro Help", id: "help") {
             HelpView().preferredColorScheme(.dark)
         }
@@ -69,6 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             AudioOutput.shared.start()              // the sound on the chosen output (Dante Virtual Soundcard)
             AppLaunch.startServices()
             KeyMasterCompanion.shared.start()       // the audience companion, when the library turns it on
+            AudienceHost.shared.start()             // and the page for the phones, when this Mac serves it
             KeyControl.shared.install()
             Watchdog.shared.start()
             if !ProcessInfo.processInfo.environment.keys.contains(where: { $0.hasPrefix("CUESCREENS_") && $0.hasSuffix("TEST") }) {
@@ -314,6 +321,10 @@ struct CueScreensCommands: Commands {
             Divider()
             Button("Save") { Store.shared.saveNow() }       // the library saves itself; this saves now
                 .keyboardShortcut("s")
+        }
+        CommandGroup(after: .windowArrangement) {
+            Button("Audience") { openWindow(id: "audience") }
+                .keyboardShortcut("u", modifiers: [.command, .shift])
         }
         CommandGroup(replacing: .help) {
             Button("KeyMaster Pro Help") { openWindow(id: "help") }

@@ -93,7 +93,7 @@ struct ControlSettingsView: View {
                 if shows(.network) {
                     if part == nil { Caps("Network").padding(.top, 6) }
                     network
-                    SettingsCard(title: "Audience companion (keyMaster)", subtitle: KeyMasterCompanionSection.about) { KeyMasterCompanionSection() }
+                    SettingsCard(title: "Audience companion", subtitle: KeyMasterCompanionSection.about) { KeyMasterCompanionSection() }
                 }
                 if part == nil || part == .midi {
                     Caps("Mappings").padding(.top, 6)

@@ -105,7 +105,7 @@ class NetServer: @unchecked Sendable {
 
     private func add(_ c: NWConnection) {
         // Another computer only when the operator allowed it (NetAccess); refused before a byte is read.
-        guard NetAccess.allows(c.endpoint) else {
+        guard allows(c.endpoint) else {
             c.cancel()
             controlLog("\(name) refused \(NetServer.peer(c)): control from other computers is off or it isn't listed")
             return
@@ -140,7 +140,7 @@ class NetServer: @unchecked Sendable {
     /// computers (or taking an address off the list) ends sessions that are already connected.
     func revalidate() {
         queue.async {
-            for c in Array(self.connections.values) where !NetAccess.allows(c.endpoint) {
+            for c in Array(self.connections.values) where !self.allows(c.endpoint) {
                 controlLog("\(self.name) closed \(NetServer.peer(c)): no longer allowed by the access settings")
                 self.close(c)
             }
@@ -152,6 +152,10 @@ class NetServer: @unchecked Sendable {
         c.cancel()
         forget(c)
     }
+
+    /// Who may connect. Control listeners follow the access settings; a listener that is not for control
+    /// overrides this with its own rule. Called on queue.
+    func allows(_ endpoint: NWEndpoint) -> Bool { NetAccess.allows(endpoint) }
 
     /// Override to read from a new connection. Called on queue.
     func accepted(_ c: NWConnection) {}
