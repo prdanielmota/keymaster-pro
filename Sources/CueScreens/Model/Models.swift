@@ -1143,6 +1143,7 @@ struct ControlSettings: Codable, Hashable {
     // Where CueScreens sends its sound (music, slide audio, video sound), as Dante Virtual Soundcard.
     var audioOutputDevice = ""           // the output device's UID; empty is the Mac's default output
     var audioOutputName = ""             // its name, to find it again if its UID changes
+    var companion = CompanionSettings()  // the audience companion (keyMaster): hearts, polls and questions over the slides; off in a new library
 
     init() {}
     init(from decoder: Decoder) throws {
@@ -1193,6 +1194,7 @@ struct ControlSettings: Codable, Hashable {
         proPresenterFollowAddress = (try? c.decode(String.self, forKey: .proPresenterFollowAddress)) ?? d.proPresenterFollowAddress
         audioOutputDevice = (try? c.decode(String.self, forKey: .audioOutputDevice)) ?? d.audioOutputDevice
         audioOutputName = (try? c.decode(String.self, forKey: .audioOutputName)) ?? d.audioOutputName
+        companion = (try? c.decode(CompanionSettings.self, forKey: .companion)) ?? d.companion
     }
 }
 

@@ -94,6 +94,8 @@ struct OverlaySnapshot: Equatable {
     /// A test pattern on this screen: drawn over everything.
     var pattern: TestPatterns.Kind? = nil
     var screenName = ""
+    /// The audience companion's hearts, poll and question on this screen.
+    var companion: CompanionSnapshot? = nil
 
     /// The live feeds its objects fill with, for the output to hold while it shows them.
     @MainActor var feeds: [MediaRef] {
@@ -103,7 +105,7 @@ struct OverlaySnapshot: Equatable {
     /// True when a slide of its own size is on it: the output then draws the whole screen, not the canvas alone.
     var widens: Bool { [slide, leaving, announcement].contains { $0.map { $0.lowerThird == nil && !$0.size.isStandard } ?? false } }
 
-    var isEmpty: Bool { slide == nil && announcement == nil && props.isEmpty && message == nil && pattern == nil }
+    var isEmpty: Bool { slide == nil && announcement == nil && props.isEmpty && message == nil && pattern == nil && companion == nil }
 
     /// Words that change on their own once a second: a clock or timer token.
     @MainActor var ticks: Bool {
@@ -140,6 +142,7 @@ struct OverlaySnapshot: Equatable {
         let scrolls = [slide, announcement].compactMap { $0 }.contains { s in s.slide.elements.contains { $0.textStyle(s.theme.text).scroll != nil } }
             || props.contains { $0.elements.contains { $0.style?.scroll != nil } }
         if scrolls { until = .distantFuture }
+        if let c = companion?.movingUntil { until = max(until ?? c, c) }
         return until
     }
 
@@ -178,6 +181,7 @@ struct OverlaySnapshot: Equatable {
         if look.layers.contains(.messages), let msg = live.message, let def = store.show.messages.first(where: { $0.id == msg.id }) {
             s.message = SlideElement(text: msg.text, box: def.box, style: def.style, fill: def.fill)
         }
+        s.companion = CompanionSnapshot.take(screenID: screenID)
         return s
     }
 }
@@ -213,6 +217,7 @@ struct SnapshotOverlay: View {
                     .frame(width: canvasSize.width, height: canvasSize.height, alignment: .topLeading)
                     .clipped()
             }
+            if let c = snapshot.companion { CompanionOverlayView(snapshot: c) }
             if let k = snapshot.pattern { TestPatternView(kind: k, screenName: snapshot.screenName).clipped() }
         }
         // Each part is cut at the canvas itself; a slide of its own size is cut at its own edges, so it can take

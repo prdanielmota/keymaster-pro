@@ -68,6 +68,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             OutputWindows.shared.sync()
             AudioOutput.shared.start()              // the sound on the chosen output (Dante Virtual Soundcard)
             AppLaunch.startServices()
+            KeyMasterCompanion.shared.start()       // the audience companion, when the library turns it on
             KeyControl.shared.install()
             Watchdog.shared.start()
             if !ProcessInfo.processInfo.environment.keys.contains(where: { $0.hasPrefix("CUESCREENS_") && $0.hasSuffix("TEST") }) {
@@ -90,6 +91,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             BuildsSelfTest.runIfAsked()
             LibrarySelfTest.runIfAsked()
             BundleSelfTest.runIfAsked()
+            CompanionSelfTest.runIfAsked()
             #endif
         }
         // Test copies stay in the background, behind the operator's work.

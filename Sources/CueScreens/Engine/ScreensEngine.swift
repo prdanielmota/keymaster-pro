@@ -153,6 +153,7 @@ final class ScreensEngine: NSObject, NSApplicationDelegate {
         guard startServer() else { engineLog("the screens engine could not open its socket, or another is running; this one stops"); exit(0) }
         _ = Store.shared
         OutputWindows.shared.sync()
+        KeyMasterCompanion.shared.start()           // its own connection, so the hearts go on while the app restarts
         engineLog("screens engine running for \(Store.shared.root.path)")
     }
 

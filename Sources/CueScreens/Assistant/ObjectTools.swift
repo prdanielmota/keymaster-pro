@@ -131,7 +131,7 @@ enum ObjectTools {
     /// may control the app from another computer, and the password-less presentation API port (read here, never
     /// written), and the Director address typed by hand (a computer the app trusts to drive the slides).
     /// A prompt-injected document must not be able to open the app to the network.
-    static let operatorOnlyControlKeys = ["remotePassword", "allowRemoteControl", "allowedHosts", "proPresenterAPIEnabled", "proPresenterAPIPort", "directorAddress"]
+    static let operatorOnlyControlKeys = ["remotePassword", "allowRemoteControl", "allowedHosts", "proPresenterAPIEnabled", "proPresenterAPIPort", "directorAddress", "companion"]
 
     /// The remote password stays out of everything the connector reads or writes.
     static func redact(_ key: String, _ v: Any) -> Any {
@@ -227,6 +227,7 @@ enum ObjectTools {
                 c["proPresenterAPIEnabled"] = store.show.control.proPresenterAPIEnabled
                 c["proPresenterAPIPort"] = store.show.control.proPresenterAPIPort
                 c["directorAddress"] = store.show.control.directorAddress
+                c["companion"] = store.show.control.companion.jsonObject
                 show[ref] = c
             }
             try commit(show, check: nil)
