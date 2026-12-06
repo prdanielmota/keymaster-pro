@@ -65,11 +65,11 @@ enum AudiencePage {
   var T = pt ? {
     like: "Curtir", ask: "Envie uma pergunta", name: "Seu nome (opcional)", text: "Sua pergunta", send: "Enviar",
     sent: "Pergunta enviada. Obrigado!", wait: "Aguarde um pouco antes de enviar outra.", fail: "Não foi possível enviar. Tente de novo.",
-    votes: function (n) { return n === 1 ? "1 voto" : n + " votos"; }, tap: "Toque em uma opção para votar.", offline: "Sem conexão. Tentando de novo…"
+    votes: function (n) { return n === 1 ? "1 voto" : n + " votos"; }, tap: "Toque em uma opção para votar.", voteFail: "Seu voto não foi registrado. Toque de novo.", offline: "Sem conexão. Tentando de novo…"
   } : {
     like: "Like", ask: "Send a question", name: "Your name (optional)", text: "Your question", send: "Send",
     sent: "Question sent. Thank you!", wait: "Wait a moment before sending another.", fail: "Could not send. Try again.",
-    votes: function (n) { return n === 1 ? "1 vote" : n + " votes"; }, tap: "Tap an option to vote.", offline: "No connection. Trying again…"
+    votes: function (n) { return n === 1 ? "1 vote" : n + " votes"; }, tap: "Tap an option to vote.", voteFail: "Your vote was not counted. Tap again.", offline: "No connection. Trying again…"
   };
   if (pt) document.documentElement.lang = "pt-BR";
   function $(id) { return document.getElementById(id); }
@@ -133,7 +133,8 @@ enum AudiencePage {
           var id = poll.id;
           post("vote", { poll: id, option: i }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
             if (j && poll && poll.id === id) { poll.mine = i; poll.counts = j.counts; drawPoll(poll); }
-          }).catch(function () {});
+            else if (!j) { $("pollHint").textContent = T.voteFail; }
+          }).catch(function () { $("pollHint").textContent = T.voteFail; });
         });
         box.appendChild(b);
       });

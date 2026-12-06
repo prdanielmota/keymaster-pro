@@ -25,11 +25,23 @@ final class AudienceRoom {
         var question: String
         var options: [String]
         /// The option each phone chose. A phone that votes again moves its vote.
-        var votes: [String: Int] = [:]
-        var counts: [Int] {
-            var out = [Int](repeating: 0, count: options.count)
-            for v in votes.values where out.indices.contains(v) { out[v] += 1 }
-            return out
+        private(set) var votes: [String: Int] = [:]
+        /// Votes for each option, kept as the votes come in.
+        private(set) var counts: [Int]
+
+        init(id: Int, question: String, options: [String]) {
+            self.id = id; self.question = question; self.options = options
+            counts = [Int](repeating: 0, count: options.count)
+        }
+
+        /// Records a phone's vote. False when the poll has no room for one more voter.
+        mutating func vote(_ device: String, _ option: Int) -> Bool {
+            guard counts.indices.contains(option) else { return false }
+            if let old = votes[device] { counts[old] -= 1 }
+            else if votes.count >= AudienceRoom.maxVoters { return false }
+            votes[device] = option
+            counts[option] += 1
+            return true
         }
     }
 
@@ -46,6 +58,8 @@ final class AudienceRoom {
     nonisolated static let maxOptions = 8
     /// Questions kept waiting for the operator. More than this and new ones are turned away.
     nonisolated static let maxWaiting = 100
+    /// Phones one poll counts. A room is a few hundred; this only stops made-up phones from filling memory.
+    nonisolated static let maxVoters = 5_000
     /// Hearts sent up the screens in a second, however many phones tap.
     nonisolated static let heartsPerSecond = 30.0
 
@@ -146,7 +160,7 @@ final class AudienceRoom {
         case ("POST", "/like"):
             guard s.hearts else { return .error(403, "off") }
             guard let device = Self.device(body(req)["d"] as? String) else { return .error(400, "no device") }
-            guard limiter.allow("like@" + address(req), perSecond: 80, burst: 160, now: now),
+            guard limiter.allow("like@" + address(req), perSecond: 400, burst: 800, now: now),
                   limiter.allow("like:" + device, perSecond: 4, burst: 8, now: now) else { return .error(429, "slow down") }
             // A whole room tapping at once is hundreds of likes a second, and a screen holds a couple of dozen
             // hearts: past that pace a like is accepted and not drawn.
@@ -159,9 +173,9 @@ final class AudienceRoom {
             guard let device = Self.device(b["d"] as? String) else { return .error(400, "no device") }
             guard s.poll, var p = poll, (b["poll"] as? NSNumber)?.intValue == p.id,
                   let option = (b["option"] as? NSNumber)?.intValue, p.options.indices.contains(option) else { return .error(404, "no such poll") }
-            guard limiter.allow("vote@" + address(req), perSecond: 40, burst: 400, now: now),
+            guard limiter.allow("vote@" + address(req), perSecond: 200, burst: 2000, now: now),
                   limiter.allow("vote:" + device, perSecond: 1, burst: 5, now: now) else { return .error(429, "slow down") }
-            p.votes[device] = option
+            guard p.vote(device, option) else { return .error(429, "full") }
             poll = p
             KeyMasterCompanion.shared.deliver(["type": "pollUpdate", "slideIndex": 0, "pollBlockIdx": 0, "counts": p.counts])
             return .json(["ok": true, "counts": p.counts])
@@ -171,7 +185,7 @@ final class AudienceRoom {
             guard let device = Self.device(b["d"] as? String) else { return .error(400, "no device") }
             let message = Self.clean(b["message"] as? String ?? "", max: Self.maxQuestion)
             guard !message.isEmpty else { return .error(400, "empty") }
-            guard limiter.allow("ask@" + address(req), perSecond: 1, burst: 30, now: now),
+            guard limiter.allow("ask@" + address(req), perSecond: 5, burst: 200, now: now),
                   limiter.allow("ask:" + device, perSecond: 0.05, burst: 2, now: now) else { return .error(429, "slow down") }
             guard questions.filter({ !$0.shown }).count < Self.maxWaiting else { return .error(429, "full") }
             questions.append(Question(id: nextID, name: Self.clean(b["name"] as? String ?? "", max: Self.maxName), message: message, at: now))
@@ -229,16 +243,18 @@ struct Limiter {
     static let maxBuckets = 50_000
     private var buckets: [String: (tokens: Double, at: Date)] = [:]
     private var swept = Date.distantPast
+    var count: Int { buckets.count }
 
     mutating func allow(_ key: String, perSecond: Double, burst: Double, now: Date) -> Bool {
         // A hard top on what is remembered: full, it is swept at most once a second, and a name it has no room
-        // for is refused instead of stored.
+        // for is let through unremembered. Refusing it instead would let one sender of made-up names lock
+        // everyone else out; the pace for all requests together still holds.
         if buckets[key] == nil && buckets.count >= Self.maxBuckets {
             if abs(now.timeIntervalSince(swept)) >= 1 {
                 swept = now
                 buckets = buckets.filter { now.timeIntervalSince($0.value.at) < 30 }
             }
-            if buckets.count >= Self.maxBuckets { return false }
+            if buckets.count >= Self.maxBuckets { return true }
         }
         var b = buckets[key] ?? (burst, now)
         b.tokens = min(burst, b.tokens + max(0, now.timeIntervalSince(b.at)) * perSecond)
@@ -274,9 +290,17 @@ final class AudienceServer: NetServer, @unchecked Sendable {
         return Self.lanAllowed
     }
 
+    /// Requests handed to the main thread and not answered yet. On queue.
+    private var waiting = 0
+    /// More than this waiting and the next is turned away here, before it costs the main thread anything.
+    static let maxWaiting = 256
+    private var gate = Limiter()
+    private static let page = HTTPResponse(status: 200, contentType: "text/html; charset=utf-8", body: Data(AudiencePage.html.utf8))
+
     override func accepted(_ c: NWConnection) {
         receive(c, buffer: Data())
-        queue.asyncAfter(deadline: .now() + 10) { [weak self] in self?.close(c) }
+        // Held weakly: a connection that is done is not kept around for its deadline.
+        queue.asyncAfter(deadline: .now() + 10) { [weak self, weak c] in if let c { self?.close(c) } }
     }
 
     private func receive(_ c: NWConnection, buffer: Data) {
@@ -287,10 +311,21 @@ final class AudienceServer: NetServer, @unchecked Sendable {
             if buf.count > AudienceServer.maxRequest { self.send(c, .error(413, "request too large")); return }
             switch HTTPServer.parse(buf) {
             case .complete(var req):
+                // Everything is paced here first, whatever it asks for: a flood is refused on this queue and
+                // never reaches the main thread, which is also drawing the screens.
+                guard self.gate.allow("all", perSecond: 1500, burst: 3000, now: Date()), self.waiting < AudienceServer.maxWaiting else {
+                    self.send(c, .error(429, "busy"))
+                    return
+                }
+                if (req.method == "GET" || req.method == "HEAD") && (req.path == "/" || req.path == "/index.html") {
+                    self.send(c, AudienceServer.page)
+                    return
+                }
                 req.peer = NetServer.peer(c)
+                self.waiting += 1
                 onMain {
                     let resp = AudienceRoom.shared.respond(req)
-                    self.queue.async { self.send(c, resp) }
+                    self.queue.async { self.waiting -= 1; self.send(c, resp) }
                 }
             case .bad:
                 self.send(c, .error(400, "bad request"))
