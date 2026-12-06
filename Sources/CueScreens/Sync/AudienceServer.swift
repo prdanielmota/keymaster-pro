@@ -46,6 +46,8 @@ final class AudienceRoom {
     nonisolated static let maxOptions = 8
     /// Questions kept waiting for the operator. More than this and new ones are turned away.
     nonisolated static let maxWaiting = 100
+    /// Hearts sent up the screens in a second, however many phones tap.
+    nonisolated static let heartsPerSecond = 30.0
 
     var status = "Off"
     private(set) var poll: Poll?
@@ -142,7 +144,11 @@ final class AudienceRoom {
             guard let device = Self.device(body(req)["d"] as? String) else { return .error(400, "no device") }
             guard limiter.allow("like:" + device, perSecond: 4, burst: 8, now: now),
                   limiter.allow("like@" + Self.address(req), perSecond: 80, burst: 160, now: now) else { return .error(429, "slow down") }
-            KeyMasterCompanion.shared.deliver(["type": "audienceReaction", "reaction": "like"])
+            // A whole room tapping at once is hundreds of likes a second, and a screen holds a couple of dozen
+            // hearts: past that pace a like is accepted and not drawn.
+            if limiter.allow("hearts", perSecond: Self.heartsPerSecond, burst: Self.heartsPerSecond, now: now) {
+                KeyMasterCompanion.shared.deliver(["type": "audienceReaction", "reaction": "like"])
+            }
             return .json(["ok": true])
         case ("POST", "/vote"):
             let b = body(req)

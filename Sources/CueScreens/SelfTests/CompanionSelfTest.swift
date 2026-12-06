@@ -219,6 +219,9 @@ enum CompanionSelfTest {
                 let burst = (0..<40).map { _ in ask("POST", "/like", ["d": phoneB]).status }
                 check("own page: one phone is held to a pace", burst.contains(429) && companion.likes - before <= 8 && companion.likes > before)
                 check("own page: the pace recovers", ask("POST", "/like", ["d": phoneB], at: t0.addingTimeInterval(5)).status == 200)
+                before = companion.likes
+                let crowd = (0..<120).map { i in ask("POST", "/like", ["d": "crowd-phone-\(i)"], at: t0.addingTimeInterval(7)).status }
+                check("own page: a whole room tapping is thinned", crowd.allSatisfy { $0 == 200 } && companion.likes - before <= 30 && companion.likes - before >= 20)
                 store.editShow { $0.control.companion.hearts = false }
                 check("own page: hearts off refuses a like", ask("POST", "/like", ["d": phoneA], at: t0.addingTimeInterval(9)).status == 403)
                 store.editShow { $0.control.companion.hearts = true }
@@ -288,6 +291,23 @@ enum CompanionSelfTest {
                    (resp as? HTTPURLResponse)?.statusCode == 200,
                    let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] { got = j["title"] as? String == "Sunday" }
                 check("own page: answers a real request", got)
+                // Four hundred phones ask for the state every two seconds: 200 requests a second, each on a new connection.
+                let started = Date()
+                let answered = await withTaskGroup(of: Bool.self) { group -> Int in
+                    for i in 0..<2000 {
+                        group.addTask {
+                            var q = URLRequest(url: URL(string: "http://127.0.0.1:57931/state?d=load-phone-\(i % 400)")!)
+                            q.timeoutInterval = 20
+                            return ((try? await URLSession.shared.data(for: q))?.1 as? HTTPURLResponse)?.statusCode == 200
+                        }
+                    }
+                    var n = 0
+                    for await ok in group where ok { n += 1 }
+                    return n
+                }
+                let took = Date().timeIntervalSince(started)
+                r["own page load"] = "\(answered) of 2000 answered in \(String(format: "%.2f", took)) s (\(Int(2000 / max(took, 0.001))) a second), \(room.phones) phones counted"
+                check("own page: keeps up with a full room", answered == 2000 && 2000 / max(took, 0.001) > 400)
                 var post = URLRequest(url: URL(string: "http://127.0.0.1:57931/like")!)
                 post.httpMethod = "POST"
                 post.httpBody = try? JSONSerialization.data(withJSONObject: ["d": "cccccccc-0003"])
