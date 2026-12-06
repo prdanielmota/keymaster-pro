@@ -42,6 +42,9 @@ struct CanvasFit<Content: View>: View {
     /// Operator previews only: what's transparent shows as a
     /// checkerboard instead of black. Screens and outputs never do.
     var transparent = false
+    /// A screen's words: the content is not cut at the canvas (it cuts itself), and slides of their own size are
+    /// given the whole frame to fit into, bars included.
+    var widens = false
     @ViewBuilder var content: () -> Content
 
     var body: some View {
@@ -49,13 +52,22 @@ struct CanvasFit<Content: View>: View {
             let s = min(geo.size.width / canvas.width, geo.size.height / canvas.height)
             ZStack {
                 if transparent { Checkerboard() } else { background }
-                content()
-                    .frame(width: canvas.width, height: canvas.height)
-                    .clipped()
-                    .scaleEffect(s)
-                    .frame(width: canvas.width * s, height: canvas.height * s)
+                if widens {
+                    content()
+                        .frame(width: canvas.width, height: canvas.height)
+                        .environment(\.slideStage, SlideFit.stage(for: geo.size))
+                        .scaleEffect(s)
+                        .frame(width: canvas.width * s, height: canvas.height * s)
+                } else {
+                    content()
+                        .frame(width: canvas.width, height: canvas.height)
+                        .clipped()
+                        .scaleEffect(s)
+                        .frame(width: canvas.width * s, height: canvas.height * s)
+                }
             }
             .frame(width: geo.size.width, height: geo.size.height)
+            .clipped()
         }
     }
 }
@@ -316,9 +328,10 @@ struct ElementView: View {
     var useThemeBox: Bool = true
     /// On a live screen a placed video plays; in thumbnails it is a still.
     var live: Bool = false
+    @Environment(\.slideSize) private var slideSize
 
     var body: some View {
-        let box = (useThemeBox && element.kind == .text && element.box == .safe) ? theme.textBox : element.box
+        let box = (useThemeBox && element.kind == .text && element.box == .safe) ? theme.textBox(on: slideSize) : element.box
         let style = element.textStyle(theme.text)
         ZStack(alignment: style.frameAlignment) {
             if element.kind != .shape {
@@ -497,6 +510,87 @@ struct LineShape: Shape {
     }
 }
 
+// MARK: - Slides of their own size
+
+private struct SlideSizeKey: EnvironmentKey { static let defaultValue = SlideSize.standard }
+private struct SlideStageKey: EnvironmentKey { static let defaultValue = CGRect(origin: .zero, size: canvasSize) }
+extension EnvironmentValues {
+    /// The size of the slide being drawn, for what is laid out inside it.
+    var slideSize: SlideSize {
+        get { self[SlideSizeKey.self] }
+        set { self[SlideSizeKey.self] = newValue }
+    }
+    /// Where a slide of its own size is fitted, in canvas points. The canvas itself, unless a screen of another
+    /// shape gives it the room around the canvas too (a 32:9 wall shows a 3840 by 1080 slide edge to edge).
+    var slideStage: CGRect {
+        get { self[SlideStageKey.self] }
+        set { self[SlideStageKey.self] = newValue }
+    }
+}
+
+enum SlideFit {
+    /// The room a screen of `size` (any unit) has for slides, in canvas points: the canvas, letterboxed in the
+    /// screen as the words are, plus the bars beside it.
+    static func stage(for size: CGSize) -> CGRect {
+        guard size.width > 0, size.height > 0 else { return CGRect(origin: .zero, size: canvasSize) }
+        let s = min(size.width / canvasSize.width, size.height / canvasSize.height)
+        let w = size.width / s, h = size.height / s
+        return CGRect(x: (canvasSize.width - w) / 2, y: (canvasSize.height - h) / 2, width: w, height: h)
+    }
+
+    /// Where a slide of `size` lands in `stage`, fitted whole and centred: its scale and its top left, in canvas points.
+    static func place(_ size: SlideSize, in stage: CGRect) -> (scale: CGFloat, origin: CGPoint) {
+        let s = min(stage.width / size.w, stage.height / size.h)
+        return (s, CGPoint(x: stage.midX - size.w * s / 2, y: stage.midY - size.h * s / 2))
+    }
+
+    /// A box on a slide of `size`, as it lands on the canvas.
+    static func onCanvas(_ box: Box, of size: SlideSize, in stage: CGRect) -> Box {
+        guard !size.isStandard else { return box }
+        let p = place(size, in: stage)
+        return Box(x: p.origin.x + box.x * p.scale, y: p.origin.y + box.y * p.scale, w: box.w * p.scale, h: box.h * p.scale)
+    }
+}
+
+/// Puts a slide laid out at its own size on the canvas: fitted whole into the stage and cut at its own edges.
+/// A slide of the canvas's size is left where it is, cut at the canvas.
+struct FitSlide: ViewModifier {
+    var size: SlideSize
+    @Environment(\.slideStage) private var stage
+
+    func body(content: Content) -> some View {
+        if size.isStandard {
+            content.clipped()
+        } else {
+            let p = SlideFit.place(size, in: stage)
+            content
+                .clipped()
+                .scaleEffect(p.scale, anchor: .topLeading)
+                .frame(width: size.w * p.scale, height: size.h * p.scale, alignment: .topLeading)
+                .offset(x: p.origin.x, y: p.origin.y)
+                .frame(width: canvasSize.width, height: canvasSize.height, alignment: .topLeading)
+        }
+    }
+}
+
+/// Something drawn for the 1920 by 1080 canvas (a background picture or video), covering a slide of another size.
+struct CoverSlide: ViewModifier {
+    var size: SlideSize
+
+    func body(content: Content) -> some View {
+        if size.isStandard {
+            content
+        } else {
+            let s = max(size.w / canvasSize.width, size.h / canvasSize.height)
+            content
+                .frame(width: canvasSize.width, height: canvasSize.height)
+                .scaleEffect(s)
+                .frame(width: size.w, height: size.h)
+                .clipped()
+        }
+    }
+}
+
 /// One slide on the canvas, with its theme's background.
 struct SlideCanvas: View {
     var slide: Slide
@@ -506,19 +600,25 @@ struct SlideCanvas: View {
     /// For thumbnails and the editor: the media this slide fires, drawn
     /// under its words the way it will look live.
     var showsSlideMedia = false
+    /// Its presentation's slide size. Another size than the canvas is fitted into the canvas (or the stage).
+    var size: SlideSize = .standard
+    /// False leaves the slide at its own size, unfitted, for the editor to scale itself.
+    var fitted = true
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
+        let own = ZStack(alignment: .topLeading) {
             if showsSlideMedia, let m = slide.media, m.kind != .audio {
-                SlideMediaStill(media: m)
+                SlideMediaStill(media: m).modifier(CoverSlide(size: size))
             } else if drawThemeBackground {
                 if theme.background.a > 0 { theme.background.color }
-                if let m = theme.media { MediaLayerView(media: m, usesLivePlayer: false) }
+                if let m = theme.media { MediaLayerView(media: m, usesLivePlayer: false).modifier(CoverSlide(size: size)) }
             }
             if let bg = slide.background { bg.color }    // this slide's own color
             ForEach(slide.elements) { e in ElementView(element: e, theme: theme, live: live) }
         }
-        .frame(width: canvasSize.width, height: canvasSize.height, alignment: .topLeading)
+        .frame(width: size.w, height: size.h, alignment: .topLeading)
+        .environment(\.slideSize, size)
+        if fitted { own.modifier(FitSlide(size: size)) } else { own }
     }
 }
 

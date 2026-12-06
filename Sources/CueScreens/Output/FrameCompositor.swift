@@ -366,7 +366,10 @@ final class FrameCompositor: @unchecked Sendable {
                                        next: next?.transition, exit: next.map { track.progress($0, now) },
                                        nextIsEmpty: next.map { $0.picture == nil } ?? false, opaque: opaque)
             guard look.visible else { continue }
-            let img = apply(look, to: image(of: pic, at: now))
+            // A drawing of the whole screen (a slide of its own size is on it) moves and wipes across the screen.
+            var across = canvasRect
+            if case .overlay(let o, _) = pic, o.extent.width > across.width + 1 || o.extent.height > across.height + 1 { across = picture }
+            let img = apply(look, to: image(of: pic, at: now), across: across)
             let mixes = !opaque && i > 0 && next == nil && (e.transition.kind == .dissolve || e.transition.kind == .zoom) && look.opacity < 1
             if mixes {
                 // An even mix of the two pictures, so what both show stays put.
@@ -416,8 +419,7 @@ final class FrameCompositor: @unchecked Sendable {
     }
 
     /// `Transition.Look` in output pixels (Core Image's y runs up).
-    private func apply(_ look: Transition.Look, to src: CIImage) -> CIImage {
-        let r = canvasRect
+    private func apply(_ look: Transition.Look, to src: CIImage, across r: CGRect) -> CIImage {
         var img = src
         if abs(look.scale - 1) > 0.0001 {
             img = img.transformed(by: CGAffineTransform(translationX: -r.midX, y: -r.midY)
@@ -461,8 +463,9 @@ final class FrameCompositor: @unchecked Sendable {
     }
 
     /// Places the rendered overlay (already canvas sized in pixels) on the canvas.
-    fileprivate func overlayImage(_ cg: CGImage, media: Bool = false) -> CIImage {
-        let r = media ? mediaRect : canvasRect
+    /// `rect` places a drawing of something else than the canvas (the whole screen).
+    fileprivate func overlayImage(_ cg: CGImage, media: Bool = false, in rect: CGRect? = nil) -> CIImage {
+        let r = rect ?? (media ? mediaRect : canvasRect)
         let img = CIImage(cgImage: cg)
         let sx = r.width / CGFloat(cg.width), sy = r.height / CGFloat(cg.height)
         return img.transformed(by: CGAffineTransform(scaleX: sx, y: sy))
@@ -589,14 +592,18 @@ private final class OverlayRenderer {
         // draws nothing (a cleared output showed words from minutes before).
         let snapshot = isStage ? nil : OverlaySnapshot.take(screenID: c.screenID)
         let scale = r.width / canvasSize.width
+        // A slide of its own size fits the whole screen, so the drawing covers the screen: the canvas and the
+        // bars beside it. Anything else is drawn on the canvas alone, as ever.
+        let wide = snapshot?.widens ?? false
+        let stage = wide ? SlideFit.stage(for: c.picture.size) : CGRect(origin: .zero, size: canvasSize)
         var overlay = CIImage.empty()
         if isStage || snapshot?.isEmpty == false {
             let content: AnyView = isStage
                 ? AnyView(CompositeOverlay(screenID: c.screenID, includeMedia: false).frame(width: canvasSize.width, height: canvasSize.height)
                             .environment(\.buildNow, Date()).environment(\.screenContext, c.screenID))
                 : AnyView(SnapshotOverlay(snapshot: snapshot!).environment(\.buildNow, Date()).environment(\.screenContext, c.screenID))
-            if let cg = Self.draw(content, scale: scale) {
-                overlay = c.overlayImage(cg)
+            if let cg = Self.draw(content, scale: scale, stage: stage) {
+                overlay = c.overlayImage(cg, in: wide ? c.picture : nil)
             }
         }
 
@@ -651,8 +658,8 @@ private final class OverlayRenderer {
         // Placed videos on the live slide and announcement.
         var placed: [(MediaRef, Box)] = []
         if !isStage {
-            if look.layers.contains(.slide), look.themeID == nil, let ps = live.currentSlide { placed += Self.videos(ps.slide) }
-            if look.layers.contains(.announcements), let ps = live.playSlide(live.announcement) { placed += Self.videos(ps.slide) }
+            if look.layers.contains(.slide), look.themeID == nil, let ps = live.currentSlide { placed += Self.videos(ps, in: stage) }
+            if look.layers.contains(.announcements), let ps = live.playSlide(live.announcement) { placed += Self.videos(ps, in: stage) }
         }
         let newHeld = placed.map(\.0)
         for (m, b) in placed { _ = ElementPlayers.shared.retain(m, size: CGSize(width: b.w, height: b.h)) }
@@ -726,14 +733,18 @@ private final class OverlayRenderer {
 
     /// Draws `content` (canvas sized) into a bitmap made and cleared here,
     /// never into one `ImageRenderer` keeps and reuses.
-    static func draw(_ content: AnyView, scale: CGFloat) -> CGImage? {
-        let w = Int((canvasSize.width * scale).rounded()), h = Int((canvasSize.height * scale).rounded())
+    /// `stage` widens the drawing past the canvas, in canvas points, for slides of their own size.
+    static func draw(_ content: AnyView, scale: CGFloat, stage: CGRect = CGRect(origin: .zero, size: canvasSize)) -> CGImage? {
+        let w = Int((stage.width * scale).rounded()), h = Int((stage.height * scale).rounded())
         guard w > 0, h > 0,
               let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: FrameCompositor.sRGB,
                                   bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) else { return nil }
         ctx.clear(CGRect(x: 0, y: 0, width: w, height: h))
-        let renderer = ImageRenderer(content: content.frame(width: canvasSize.width, height: canvasSize.height))
-        renderer.proposedSize = ProposedViewSize(canvasSize)
+        let renderer = ImageRenderer(content: content.frame(width: canvasSize.width, height: canvasSize.height, alignment: .topLeading)
+            .environment(\.slideStage, stage)
+            .offset(x: -stage.minX, y: -stage.minY)
+            .frame(width: stage.width, height: stage.height, alignment: .topLeading))
+        renderer.proposedSize = ProposedViewSize(stage.size)
         renderer.render { _, paint in
             ctx.scaleBy(x: scale, y: scale)
             paint(ctx)
@@ -741,10 +752,11 @@ private final class OverlayRenderer {
         return ctx.makeImage()
     }
 
-    private static func videos(_ slide: Slide) -> [(MediaRef, Box)] {
-        slide.elements.compactMap { e in
+    /// The videos placed on a slide, each with its box as it lands on the canvas.
+    private static func videos(_ ps: PlaySlide, in stage: CGRect) -> [(MediaRef, Box)] {
+        ps.slide.elements.compactMap { e in
             guard e.kind == .media, let m = e.media, m.kind == .video else { return nil }
-            return (m, e.box)
+            return (m, SlideFit.onCanvas(e.box, of: ps.size, in: stage))
         }
     }
 }

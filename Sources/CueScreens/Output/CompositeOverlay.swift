@@ -40,14 +40,14 @@ struct CompositeOverlay: View {
             }
             if look.layers.contains(.slide), let ps = live.currentSlide, let lt = store.show.lowerThirds.first(where: { $0.id == look.lowerThirdID }),
                !ps.slide.flattened.elements.isEmpty {
-                LowerThirdView(design: lt, words: ps.slide.flattened.plainText)
+                LowerThirdView(design: lt, words: ps.slide.flattened.plainText).clipped()
             } else if look.layers.contains(.slide), let ps = live.currentSlide, let p = live.presentation(for: live.slide),
                look.themeID == nil || !ps.slide.flattened.elements.isEmpty {
-                OverlaySlideCanvas(slide: look.themeID != nil ? ps.slide.flattened : ps.slide, theme: theme(for: p, look: look), videosBehind: !includeMedia)
+                OverlaySlideCanvas(slide: look.themeID != nil ? ps.slide.flattened : ps.slide, theme: theme(for: p, look: look), videosBehind: !includeMedia, size: ps.size)
             }
             if look.layers.contains(.announcements), let ps = live.playSlide(live.announcement),
                let p = live.presentation(for: live.announcement) {
-                OverlaySlideCanvas(slide: ps.slide, theme: store.theme(for: p), videosBehind: !includeMedia)
+                OverlaySlideCanvas(slide: ps.slide, theme: store.theme(for: p), videosBehind: !includeMedia, size: ps.size)
             }
             if look.layers.contains(.props) {
                 ForEach(store.show.props.filter { live.props.contains($0.id) }) { prop in
@@ -98,6 +98,9 @@ struct OverlaySnapshot: Equatable {
     @MainActor var feeds: [MediaRef] {
         FillFeeds.sources([slide, announcement].compactMap { $0 }.flatMap(\.slide.elements) + props.flatMap(\.elements))
     }
+
+    /// True when a slide of its own size is on it: the output then draws the whole screen, not the canvas alone.
+    var widens: Bool { [slide, leaving, announcement].contains { $0.map { $0.lowerThird == nil && !$0.size.isStandard } ?? false } }
 
     var isEmpty: Bool { slide == nil && announcement == nil && props.isEmpty && message == nil && pattern == nil }
 
@@ -157,17 +160,17 @@ struct OverlaySnapshot: Equatable {
             let theme: Theme
             if look.themeID != nil, let own = store.theme(p.streamThemeID) { theme = own }
             else { theme = store.theme(look.themeID).map { store.withBuild($0, of: p) } ?? store.theme(for: p) }
-            s.slide = ShownSlide(slide: look.themeID != nil ? ps.slide.flattened : ps.slide, theme: theme, start: live.slideShownAt, clicks: live.slideClicks)
+            s.slide = ShownSlide(slide: look.themeID != nil ? ps.slide.flattened : ps.slide, theme: theme, start: live.slideShownAt, clicks: live.slideClicks, size: ps.size)
         }
         if look.layers.contains(.slide), look.themeID == nil, let cue = live.leftSlide, let ps = live.playSlide(cue), let p = live.presentation(for: cue) {
             let lt = store.show.lowerThirds.first { $0.id == look.lowerThirdID }
-            let gone = ShownSlide(slide: lt != nil ? ps.slide.flattened : ps.slide, theme: store.theme(for: p), start: live.leftSlideShownAt, lowerThird: lt)
+            let gone = ShownSlide(slide: lt != nil ? ps.slide.flattened : ps.slide, theme: store.theme(for: p), start: live.leftSlideShownAt, lowerThird: lt, size: ps.size)
             if gone.outLength > 0, Date().timeIntervalSince(live.slideLeftAt) < gone.outLength, gone.slide.id != s.slide?.slide.id {
                 s.leaving = gone; s.leftAt = live.slideLeftAt
             }
         }
         if look.layers.contains(.announcements), let ps = live.playSlide(live.announcement), let p = live.presentation(for: live.announcement) {
-            s.announcement = ShownSlide(slide: ps.slide, theme: store.theme(for: p), start: live.announceShownAt)
+            s.announcement = ShownSlide(slide: ps.slide, theme: store.theme(for: p), start: live.announceShownAt, size: ps.size)
         }
         if look.layers.contains(.props) { s.props = store.show.props.filter { live.props.contains($0.id) } }
         if look.layers.contains(.messages), let msg = live.message, let def = store.show.messages.first(where: { $0.id == msg.id }) {
@@ -187,26 +190,32 @@ struct SnapshotOverlay: View {
             Color.clear
             if let s = snapshot.leaving {
                 Group {
-                    if let lt = s.lowerThird { LowerThirdView(design: lt, words: s.slide.plainText) }
-                    else { OverlaySlideCanvas(slide: s.slide, theme: s.theme, videosBehind: true, themeBackground: false) }
+                    if let lt = s.lowerThird { LowerThirdView(design: lt, words: s.slide.plainText).clipped() }
+                    else { OverlaySlideCanvas(slide: s.slide, theme: s.theme, videosBehind: true, themeBackground: false, size: s.size) }
                 }
                 .environment(\.buildStart, s.start).environment(\.buildEnd, snapshot.leftAt)
             }
             if let s = snapshot.slide, let lt = s.lowerThird {
-                LowerThirdView(design: lt, words: s.slide.plainText).environment(\.buildStart, s.start)
-            } else if let s = snapshot.slide { OverlaySlideCanvas(slide: s.slide, theme: s.theme, videosBehind: true, themeBackground: snapshot.themeBackground).environment(\.buildStart, s.start).environment(\.buildClicks, s.clicks) }
-            if let s = snapshot.announcement { OverlaySlideCanvas(slide: s.slide, theme: s.theme, videosBehind: true, themeBackground: snapshot.themeBackground).environment(\.buildStart, s.start) }
+                LowerThirdView(design: lt, words: s.slide.plainText).environment(\.buildStart, s.start).clipped()
+            } else if let s = snapshot.slide { OverlaySlideCanvas(slide: s.slide, theme: s.theme, videosBehind: true, themeBackground: snapshot.themeBackground, size: s.size).environment(\.buildStart, s.start).environment(\.buildClicks, s.clicks) }
+            if let s = snapshot.announcement { OverlaySlideCanvas(slide: s.slide, theme: s.theme, videosBehind: true, themeBackground: snapshot.themeBackground, size: s.size).environment(\.buildStart, s.start) }
             ForEach(snapshot.props) { prop in
                 ZStack(alignment: .topLeading) {
                     ForEach(prop.elements) { e in ElementView(element: e, theme: snapshot.defaultTheme, useThemeBox: false, live: true) }
                 }
                 .frame(width: canvasSize.width, height: canvasSize.height, alignment: .topLeading)
+                .clipped()
             }
-            if let m = snapshot.message { ElementView(element: m, theme: snapshot.defaultTheme, useThemeBox: false) }
-            if let k = snapshot.pattern { TestPatternView(kind: k, screenName: snapshot.screenName) }
+            if let m = snapshot.message {
+                ElementView(element: m, theme: snapshot.defaultTheme, useThemeBox: false)
+                    .frame(width: canvasSize.width, height: canvasSize.height, alignment: .topLeading)
+                    .clipped()
+            }
+            if let k = snapshot.pattern { TestPatternView(kind: k, screenName: snapshot.screenName).clipped() }
         }
+        // Each part is cut at the canvas itself; a slide of its own size is cut at its own edges, so it can take
+        // the room beside the canvas when the output draws the whole screen.
         .frame(width: canvasSize.width, height: canvasSize.height, alignment: .topLeading)
-        .clipped()
     }
 }
 
@@ -217,19 +226,23 @@ struct OverlaySlideCanvas: View {
     /// The output lays placed videos in itself, frame by frame, so they are left out here.
     var videosBehind = false
     var themeBackground = true
+    /// Its presentation's slide size, fitted as `SlideCanvas` fits it.
+    var size: SlideSize = .standard
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             if themeBackground {
                 if theme.background.a > 0 { theme.background.color }
-                if let m = theme.media { OverlayMediaView(media: m) }
+                if let m = theme.media { OverlayMediaView(media: m).modifier(CoverSlide(size: size)) }
             }
             if let bg = slide.background { bg.color }
             ForEach(slide.elements.filter { !(videosBehind && $0.kind == .media && $0.media?.kind == .video) }) { e in
                 ElementView(element: e, theme: theme, live: true)   // live: object fills show their source
             }
         }
-        .frame(width: canvasSize.width, height: canvasSize.height, alignment: .topLeading)
+        .frame(width: size.w, height: size.h, alignment: .topLeading)
+        .environment(\.slideSize, size)
+        .modifier(FitSlide(size: size))
     }
 }
 
@@ -347,7 +360,7 @@ struct OverlayStageItem: View {
                 if let pic {
                     Image(decorative: pic, scale: 1).resizable().frame(width: canvasSize.width * s, height: canvasSize.height * s)
                 }
-                OverlaySlideCanvas(slide: ps.slide, theme: store.theme(for: p))
+                OverlaySlideCanvas(slide: ps.slide, theme: store.theme(for: p), size: ps.size)
                     .scaleEffect(s, anchor: .topLeading)
                     .frame(width: canvasSize.width * s, height: canvasSize.height * s, alignment: .topLeading)
                     .clipped()

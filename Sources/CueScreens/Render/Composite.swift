@@ -45,23 +45,25 @@ struct ScreenComposite: View {
                     }
                 }
             }
-            CanvasFit(background: .clear) {
+            // Not cut at the canvas as a whole: a slide of its own size takes the room beside it on a screen of
+            // another shape. Everything made for the canvas is cut at the canvas itself.
+            CanvasFit(background: .clear, widens: true) {
             ZStack(alignment: .topLeading) {
                 // A theme's background is what shows when there's no media: it
                 // never covers the media a slide fires.
                 LayerTransition(key: slideShown?.key, item: slideShown, transition: s_transition(slideShown), opaque: false,
                                 exitLength: { $0.outLength }) { s in
                     if let lt = s.lowerThird {
-                        LowerThirdView(design: lt, words: s.slide.plainText).environment(\.buildStart, s.start)
+                        LowerThirdView(design: lt, words: s.slide.plainText).environment(\.buildStart, s.start).clipped()
                     } else {
-                        SlideCanvas(slide: s.slide, theme: s.theme, drawThemeBackground: shownMedia == nil, live: true)
+                        SlideCanvas(slide: s.slide, theme: s.theme, drawThemeBackground: shownMedia == nil, live: true, size: s.size)
                             .environment(\.buildStart, s.start)
                             .environment(\.buildClicks, s.clicks)
                     }
                 }
                 LayerTransition(key: announce?.key, item: announce, transition: ownWords ?? live.announceTransitionNow, opaque: false,
                                 exitLength: { $0.outLength }) { s in
-                    SlideCanvas(slide: s.slide, theme: s.theme, drawThemeBackground: shownMedia == nil, live: true)
+                    SlideCanvas(slide: s.slide, theme: s.theme, drawThemeBackground: shownMedia == nil, live: true, size: s.size)
                         .environment(\.buildStart, s.start)
                 }
                 if look.layers.contains(.props) {
@@ -70,6 +72,7 @@ struct ScreenComposite: View {
                             ForEach(prop.elements) { e in ElementView(element: e, theme: store.defaultTheme, useThemeBox: false, live: true) }
                         }
                         .frame(width: canvasSize.width, height: canvasSize.height, alignment: .topLeading)
+                        .clipped()
                         .transition(.opacity)
                     }
                 }
@@ -77,6 +80,8 @@ struct ScreenComposite: View {
                    let def = store.show.messages.first(where: { $0.id == msg.id }) {
                     ElementView(element: SlideElement(text: msg.text, box: def.box, style: def.style, fill: def.fill),
                                 theme: store.defaultTheme, useThemeBox: false)
+                        .frame(width: canvasSize.width, height: canvasSize.height, alignment: .topLeading)
+                        .clipped()
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
@@ -105,13 +110,13 @@ struct ScreenComposite: View {
             return ShownSlide(slide: ps.slide.flattened, theme: store.theme(for: p), start: live.slideShownAt, lowerThird: lt)
         }
         let t = theme(for: p, look: look)
-        return ShownSlide(slide: look.themeID != nil ? ps.slide.flattened : ps.slide, theme: t, start: live.slideShownAt, clicks: live.slideClicks)
+        return ShownSlide(slide: look.themeID != nil ? ps.slide.flattened : ps.slide, theme: t, start: live.slideShownAt, clicks: live.slideClicks, size: ps.size)
     }
 
     private func announcementItem(_ look: ScreenLook) -> ShownSlide? {
         guard look.layers.contains(.announcements), let ps = live.playSlide(live.announcement),
               let p = live.presentation(for: live.announcement) else { return nil }
-        return ShownSlide(slide: ps.slide, theme: store.theme(for: p), start: live.announceShownAt)
+        return ShownSlide(slide: ps.slide, theme: store.theme(for: p), start: live.announceShownAt, size: ps.size)
     }
 
     private func theme(for p: Presentation, look: ScreenLook) -> Theme {
@@ -132,6 +137,8 @@ struct ShownSlide: Equatable {
     var clicks: [Date] = []
     /// Drawn as this lower third instead of a slide.
     var lowerThird: LowerThird? = nil
+    /// Its presentation's slide size.
+    var size: SlideSize = .standard
     var key: AnyHashable { AnyHashable([AnyHashable(slide.id), AnyHashable(theme.id), AnyHashable(lowerThird?.id)]) }
 
     /// Seconds its words take to build out, the longest of its text boxes; 0 when none do.
@@ -345,7 +352,7 @@ struct StageItemView: View {
                 if let m = ps.slide.media, let img = StagePicture.image(m) {
                     Image(nsImage: img).resizable().aspectRatio(16 / 9, contentMode: .fit)
                 }
-                CanvasFit(background: .clear) { SlideCanvas(slide: ps.slide, theme: store.theme(for: p)) }   // CanvasFit fills black by default, which hid the picture
+                CanvasFit(background: .clear) { SlideCanvas(slide: ps.slide, theme: store.theme(for: p), size: ps.size) }   // CanvasFit fills black by default, which hid the picture
             }
             .aspectRatio(16 / 9, contentMode: .fit)
             .overlay(edge.stroke(border, lineWidth: item.borderWidth ?? 1))

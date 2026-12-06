@@ -107,21 +107,23 @@ struct LayerTransition<Item: Equatable, Content: View>: View {
     }
 }
 
-/// `Transition.Look` as view modifiers, on the 1920 by 1080 canvas.
+/// `Transition.Look` as view modifiers, on the 1920 by 1080 canvas. A move or a wipe runs across the stage:
+/// the canvas, or all of a screen of another shape, so a slide wider than the canvas leaves whole.
 struct LookEffect: ViewModifier {
     var look: Transition.Look
+    @Environment(\.slideStage) private var stage
 
     func body(content: Content) -> some View {
-        let w = canvasSize.width, h = canvasSize.height
+        let w = stage.width, h = stage.height
         content
             .scaleEffect(look.scale)
             .offset(x: look.offset.dx * w, y: look.offset.dy * h)
             .mask(alignment: .topLeading) {
                 if let r = look.reveal {
                     Rectangle().frame(width: max(0, r.width * w), height: max(0, r.height * h))
-                        .offset(x: r.minX * w, y: r.minY * h)
+                        .offset(x: stage.minX + r.minX * w, y: stage.minY + r.minY * h)
                 } else {
-                    Rectangle()
+                    Rectangle().frame(width: w, height: h).offset(x: stage.minX, y: stage.minY)
                 }
             }
             .opacity(look.opacity)

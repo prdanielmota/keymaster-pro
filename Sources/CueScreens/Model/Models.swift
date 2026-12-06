@@ -52,6 +52,32 @@ struct Box: Codable, Hashable {
     static let safe = Box(x: 120, y: 90, w: 1680, h: 900)
     static let lowerThird = Box(x: 120, y: 760, w: 1680, h: 260)
     var rect: CGRect { CGRect(x: x, y: y, width: w, height: h) }
+
+    /// This box, written for the 1920 by 1080 canvas, stretched to the same place on a slide of another size.
+    func stretched(to size: CGSize) -> Box {
+        let sx = size.width / canvasSize.width, sy = size.height / canvasSize.height
+        return Box(x: x * sx, y: y * sy, w: w * sx, h: h * sy)
+    }
+}
+
+/// A presentation's own slide size, in design points. Slides of another size than the canvas are drawn at
+/// their own size and fitted, whole, into whatever shows them.
+struct SlideSize: Codable, Hashable {
+    var w: Double, h: Double
+    static let standard = SlideSize(w: canvasSize.width, h: canvasSize.height)
+    static let limits = 64.0...16384.0
+
+    init(w: Double, h: Double) {
+        self.w = min(max(w.isFinite ? w.rounded() : 1920, Self.limits.lowerBound), Self.limits.upperBound)
+        self.h = min(max(h.isFinite ? h.rounded() : 1080, Self.limits.lowerBound), Self.limits.upperBound)
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(w: (try? c.decode(Double.self, forKey: .w)) ?? 1920, h: (try? c.decode(Double.self, forKey: .h)) ?? 1080)
+    }
+
+    var cg: CGSize { CGSize(width: w, height: h) }
+    var isStandard: Bool { self == .standard }
 }
 
 enum HAlign: String, Codable, CaseIterable { case leading, center, trailing }
@@ -454,6 +480,10 @@ struct Presentation: Codable, Hashable, Identifiable {
     var otherTimings: [String: StoredTiming] = [:]   // other versions' timings, by Director song id ("" unclaimed)
     var slideTransition: Transition? = nil   // nil is the show's
     var mediaTransition: Transition? = nil
+    var slideSize: SlideSize? = nil      // nil is the 1920 by 1080 canvas
+
+    /// The size its slides are laid out on.
+    var size: SlideSize { slideSize ?? .standard }
 
     /// Slides in play order: the chosen arrangement, or groups as written.
     func ordered() -> [PlaySlide] {
@@ -467,7 +497,7 @@ struct Presentation: Codable, Hashable, Identifiable {
         for (gi, g) in groupOrder.enumerated() {
             for (si, s) in g.slides.enumerated() {
                 out.append(PlaySlide(index: out.count, groupIndex: gi, slideIndex: si,
-                                     group: g, slide: s))
+                                     group: g, slide: s, size: size))
             }
         }
         return out
@@ -502,6 +532,7 @@ struct Presentation: Codable, Hashable, Identifiable {
         otherTimings = (try? c.decode([String: StoredTiming].self, forKey: .otherTimings)) ?? [:]
         slideTransition = try? c.decode(Transition.self, forKey: .slideTransition)
         mediaTransition = try? c.decode(Transition.self, forKey: .mediaTransition)
+        slideSize = (try? c.decode(SlideSize.self, forKey: .slideSize)).flatMap { $0.isStandard ? nil : $0 }
     }
 }
 
@@ -549,6 +580,8 @@ struct PlaySlide: Hashable, Identifiable {
     var slideIndex: Int
     var group: SlideGroup
     var slide: Slide
+    /// Its presentation's slide size.
+    var size: SlideSize = .standard
     var id: String { "\(index)-\(slide.id)" }
 }
 
@@ -565,6 +598,9 @@ struct Theme: Codable, Hashable, Identifiable {
     init(id: UUID = UUID(), name: String, text: TextStyle = TextStyle(), textBox: Box = .safe, background: RGBA = .black, media: MediaRef? = nil) {
         self.id = id; self.name = name; self.text = text; self.textBox = textBox; self.background = background; self.media = media
     }
+
+    /// Its text box on a slide of `size`: the same share of the slide as on the 1920 by 1080 canvas.
+    func textBox(on size: SlideSize) -> Box { size.isStandard ? textBox : textBox.stretched(to: size.cg) }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -1371,5 +1407,29 @@ struct MIDIMap: Codable, Hashable {
         notes = (try? c.decode([String: Int].self, forKey: .notes)) ?? [:]
         base = (try? c.decode(Int.self, forKey: .base)) ?? 100
         source = (try? c.decode(String.self, forKey: .source)) ?? ""
+    }
+}
+
+extension Presentation {
+    /// Gives its slides another size. With `scalingContents` everything placed on them keeps its share of the
+    /// slide (boxes stretch with the slide; text sizes follow the smaller of the two changes, so words never
+    /// outgrow their box). Without it everything stays where it is, in points from the top left. Text boxes that
+    /// follow the theme's box are left alone either way: they follow it at any size.
+    mutating func resize(to new: SlideSize?, scalingContents: Bool) {
+        let from = size, to = new ?? .standard
+        slideSize = to.isStandard ? nil : to
+        guard scalingContents, from != to else { return }
+        let sx = to.w / from.w, sy = to.h / from.h, st = min(sx, sy)
+        for g in groups.indices {
+            for s in groups[g].slides.indices {
+                for e in groups[g].slides[s].elements.indices {
+                    var el = groups[g].slides[s].elements[e]
+                    if el.kind == .text && el.box == .safe { continue }
+                    el.box = Box(x: el.box.x * sx, y: el.box.y * sy, w: el.box.w * sx, h: el.box.h * sy)
+                    if el.style != nil { el.style!.size *= st }
+                    groups[g].slides[s].elements[e] = el
+                }
+            }
+        }
     }
 }
