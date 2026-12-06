@@ -90,7 +90,7 @@ struct LiveSlideFill: View {
         let p = live.presentation(for: live.slide)
         CanvasFit {
             if let ps, let p {
-                SlideCanvas(slide: ps.slide, theme: store.theme(for: p), showsSlideMedia: true)
+                SlideCanvas(slide: ps.slide, theme: store.theme(for: p), showsSlideMedia: true, size: ps.size)
             } else {
                 Color.black
             }
