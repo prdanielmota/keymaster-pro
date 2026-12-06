@@ -760,3 +760,10 @@ private final class OverlayRenderer {
         }
     }
 }
+
+extension FrameCompositor {
+    /// The drawing the outputs make of everything above the media layer, for the self-tests.
+    @MainActor static func drawOverlay(_ content: AnyView, scale: CGFloat, stage: CGRect) -> CGImage? {
+        OverlayRenderer.draw(content, scale: scale, stage: stage)
+    }
+}
