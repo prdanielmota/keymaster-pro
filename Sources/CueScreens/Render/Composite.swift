@@ -110,7 +110,8 @@ struct ScreenComposite: View {
             return ShownSlide(slide: ps.slide.flattened, theme: store.theme(for: p), start: live.slideShownAt, lowerThird: lt)
         }
         let t = theme(for: p, look: look)
-        return ShownSlide(slide: look.themeID != nil ? ps.slide.flattened : ps.slide, theme: t, start: live.slideShownAt, clicks: live.slideClicks, size: ps.size)
+        return ShownSlide(slide: look.themeID != nil ? ps.slide.flattened : ps.slide, theme: t, start: live.slideShownAt, clicks: live.slideClicks,
+                          size: look.themeID != nil ? .standard : ps.size)   // a look's theme lays the words out on the canvas
     }
 
     private func announcementItem(_ look: ScreenLook) -> ShownSlide? {

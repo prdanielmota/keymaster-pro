@@ -43,7 +43,8 @@ struct CompositeOverlay: View {
                 LowerThirdView(design: lt, words: ps.slide.flattened.plainText).clipped()
             } else if look.layers.contains(.slide), let ps = live.currentSlide, let p = live.presentation(for: live.slide),
                look.themeID == nil || !ps.slide.flattened.elements.isEmpty {
-                OverlaySlideCanvas(slide: look.themeID != nil ? ps.slide.flattened : ps.slide, theme: theme(for: p, look: look), videosBehind: !includeMedia, size: ps.size)
+                OverlaySlideCanvas(slide: look.themeID != nil ? ps.slide.flattened : ps.slide, theme: theme(for: p, look: look), videosBehind: !includeMedia,
+                                   size: look.themeID != nil ? .standard : ps.size)
             }
             if look.layers.contains(.announcements), let ps = live.playSlide(live.announcement),
                let p = live.presentation(for: live.announcement) {
@@ -160,7 +161,8 @@ struct OverlaySnapshot: Equatable {
             let theme: Theme
             if look.themeID != nil, let own = store.theme(p.streamThemeID) { theme = own }
             else { theme = store.theme(look.themeID).map { store.withBuild($0, of: p) } ?? store.theme(for: p) }
-            s.slide = ShownSlide(slide: look.themeID != nil ? ps.slide.flattened : ps.slide, theme: theme, start: live.slideShownAt, clicks: live.slideClicks, size: ps.size)
+            s.slide = ShownSlide(slide: look.themeID != nil ? ps.slide.flattened : ps.slide, theme: theme, start: live.slideShownAt, clicks: live.slideClicks,
+                                 size: look.themeID != nil ? .standard : ps.size)   // a look's theme lays the words out on the canvas
         }
         if look.layers.contains(.slide), look.themeID == nil, let cue = live.leftSlide, let ps = live.playSlide(cue), let p = live.presentation(for: cue) {
             let lt = store.show.lowerThirds.first { $0.id == look.lowerThirdID }
