@@ -6,6 +6,12 @@ All notable changes to Churchfront Screens are recorded here. The format follows
 ## Unreleased
 
 ### Added
+- Song sheets with the chords on a line above the words (the usual form in Brazil): pasted into "New song
+  from lyrics", imported as a .txt file, or added as a chord chart to a song, the chords land on the right
+  syllables and show on the stage display. Tablature, capo notes and chord-only lines are left out; "Tom: G"
+  sets the key.
+- Section names in Portuguese start a group and get the section colors: Refrão, Estrofe, Verso, Ponte,
+  Pré-Refrão, Coro, Final, Primeira Parte and so on.
 - Audience companion: joins a keyMaster room and shows what the room does over the slides, on the audience
   screens chosen in Settings: a heart rising for each like, the open poll with its live count, and a question the
   operator approved. Off in a new library; the access token is kept in the keychain.

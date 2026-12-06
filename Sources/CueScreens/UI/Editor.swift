@@ -882,7 +882,7 @@ struct LyricPasteSheet: View {
                 TextField("CCLI song number", text: $ccli).textFieldStyle(.roundedBorder)
                 TextField("Author", text: $author).textFieldStyle(.roundedBorder)
             }
-            Text("Paste the lyrics. Section names like [Verse 1] or Chorus on their own line start a group.")
+            Text("Paste the lyrics. Section names like [Verse 1], Chorus or Refrão on their own line start a group. Chords written on a line above the words are kept for the stage.")
                 .font(Brand.font(12)).foregroundStyle(Brand.dim)
             TextEditor(text: $text).font(.custom("Figtree", size: 14)).frame(minHeight: 280)
                 .scrollContentBackground(.hidden).padding(6).background(RoundedRectangle(cornerRadius: 6).fill(Brand.raised))
@@ -891,13 +891,15 @@ struct LyricPasteSheet: View {
                     Text("As written").tag(0)
                     ForEach(1...6, id: \.self) { Text("\($0)").tag($0) }
                 }.frame(width: 220)
-                let groups = LyricParser.parse(text, linesPerSlide: lines)
-                Text("\(groups.count) groups, \(groups.reduce(0) { $0 + $1.slides.count }) slides").font(Brand.font(12)).foregroundStyle(Brand.dim)
+                let withChords = CifraText.looksLike(text)
+                let groups = LyricParser.parse(withChords ? CifraText.lyrics(text) : text, linesPerSlide: lines)
+                Text("\(groups.count) groups, \(groups.reduce(0) { $0 + $1.slides.count }) slides\(withChords ? ", with chords" : "")").font(Brand.font(12)).foregroundStyle(Brand.dim)
                 Spacer()
                 Button("Cancel") { dismiss() }
                 Button("Create") {
                     var p = Presentation(name: name.isEmpty ? "Untitled Song" : name, kind: .song, groups: groups)
                     p.ccli.songNumber = ccli; p.ccli.author = author
+                    if withChords { p = ChordChart.attach(ChordChart.parse(text), to: p).presentation }
                     store.update(p)
                     UIState.shared.presentationID = p.id
                     UIState.shared.playlistID = nil

@@ -45,6 +45,8 @@ enum ChordChart {
     }
 
     static func parse(_ text: String) -> Chart {
+        // Chords on their own line above the words are put into the words first.
+        let text = CifraText.looksLike(text) ? CifraText.chordPro(text) : text
         var key: String?
         var lines: [String] = []
         for raw in text.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n") {

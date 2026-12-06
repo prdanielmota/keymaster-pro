@@ -404,6 +404,11 @@ struct SlideGroup: Codable, Hashable, Identifiable {
             ("outro", "#7E868F"), ("ending", "#7E868F"), ("interlude", "#8CA7B5"),
             ("instrumental", "#8CA7B5"), ("vamp", "#AA8FA2"), ("title", "#A9C6D8"),
             ("scripture", "#91A98C"), ("point", "#B7AA84"),
+            // The same sections by their Portuguese names.
+            ("verso", "#7D93AB"), ("estrofe", "#7D93AB"), ("parte", "#7D93AB"), ("primeira", "#7D93AB"),
+            ("segunda", "#7D93AB"), ("terceira", "#7D93AB"), ("quarta", "#7D93AB"),
+            ("refr", "#B68E8C"), ("coro", "#B68E8C"), ("pré", "#BBA67F"), ("ponte", "#9D90B3"),
+            ("final", "#7E868F"), ("interl", "#8CA7B5"), ("solo", "#8CA7B5"),
         ]
         for (k, hex) in table where n.hasPrefix(k) { return RGBA(hex: hex)! }
         return RGBA(hex: "#8B939C")!

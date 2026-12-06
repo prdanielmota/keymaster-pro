@@ -11,7 +11,12 @@ import Foundation
 enum LyricParser {
     static let sectionWords = ["verse", "chorus", "pre-chorus", "prechorus", "pre chorus", "bridge", "tag",
                                "intro", "outro", "ending", "interlude", "instrumental", "vamp", "refrain",
-                               "turnaround", "title", "hook"]
+                               "turnaround", "title", "hook",
+                               // Portuguese
+                               "verso", "estrofe", "refrão", "refrao", "coro", "pré-refrão", "pre-refrão", "pré-refrao",
+                               "pre-refrao", "pré refrão", "pre refrao", "pré-coro", "pre-coro", "ponte", "final",
+                               "introdução", "introducao", "interlúdio", "interludio", "solo", "parte",
+                               "primeira parte", "segunda parte", "terceira parte", "quarta parte"]
 
     static func sectionName(_ line: String) -> String? {
         var t = line.trimmingCharacters(in: .whitespaces)
@@ -20,7 +25,7 @@ enum LyricParser {
         let lower = t.lowercased()
         for w in sectionWords where lower == w || lower.hasPrefix(w + " ") {
             let rest = lower.dropFirst(w.count).trimmingCharacters(in: .whitespaces)
-            if rest.isEmpty || rest.allSatisfy({ $0.isNumber || $0 == "x" || $0 == " " }) {
+            if rest.isEmpty || rest.allSatisfy({ $0.isNumber || "x ()".contains($0) }) {
                 return t.capitalized
             }
         }

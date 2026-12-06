@@ -1,6 +1,6 @@
 import Foundation
 
-/// Plain text lyrics, ChordPro and OpenLyrics, each to a Presentation.
+/// Plain text lyrics, ChordPro, chords written above the words and OpenLyrics, each to a Presentation.
 enum TextImport {
     /// Picks the importer by extension, then by a look at the contents.
     static func any(url: URL) throws -> Presentation {
@@ -20,6 +20,7 @@ enum TextImport {
             return try openLyrics(text, fallbackTitle: title)
         case "txt", "text", "lyrics", "":
             if looksLikeChordPro(text) { return withChords(chordPro(text, fallbackTitle: title), text) }
+            if CifraText.looksLike(text) { return CifraText.presentation(text, title: title) }
             return plain(text, title: title)
         default:
             let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
