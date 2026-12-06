@@ -5,6 +5,11 @@ All notable changes to Churchfront Screens are recorded here. The format follows
 
 ## Unreleased
 
+### Added
+- Audience companion: joins a keyMaster room and shows what the room does over the slides, on the audience
+  screens chosen in Settings: a heart rising for each like, the open poll with its live count, and a question the
+  operator approved. Off in a new library; the access token is kept in the keychain.
+
 ## 0.2.0 - 2026-12-01
 
 ### Added
